@@ -1,0 +1,8 @@
+/build/
+*.mp4
+*.h264
+*.wav
+.env
+.agents/
+.claude/
+.skills/

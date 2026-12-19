@@ -1,0 +1,59 @@
+cmake_minimum_required(VERSION 3.16)
+project(lumibake LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+option(LUMIBAKE_BUILD_BAKER "Build the GPU MilkDrop baker" ON)
+
+add_library(playlist STATIC src/playlist.cpp)
+target_include_directories(playlist PUBLIC src)
+
+add_executable(test_playlist tests/test_playlist.cpp)
+target_link_libraries(test_playlist PRIVATE playlist)
+
+enable_testing()
+add_test(NAME playlist COMMAND test_playlist)
+
+if(LUMIBAKE_BUILD_BAKER)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(FREETYPE REQUIRED freetype2)
+  find_path(PROJECTM_INCLUDE_DIR libprojectM/projectM.hpp REQUIRED)
+  find_library(PROJECTM_LIBRARY projectM REQUIRED)
+  find_library(EGL_LIBRARY EGL REQUIRED)
+  find_library(GL_LIBRARY GL REQUIRED)
+  find_library(FREETYPE_LIBRARY freetype REQUIRED)
+
+  set(NVENC_INCLUDE_DIR "" CACHE PATH "Directory that contains ffnvcodec/nvEncodeAPI.h")
+  if(NOT NVENC_INCLUDE_DIR)
+    if(EXISTS "/tmp/nv-codec-headers-13.0/include/ffnvcodec/nvEncodeAPI.h")
+      set(NVENC_INCLUDE_DIR "/tmp/nv-codec-headers-13.0/include")
+    endif()
+  endif()
+  if(NOT NVENC_INCLUDE_DIR)
+    message(FATAL_ERROR "Set NVENC_INCLUDE_DIR to nv-codec-headers n13.0.19.0 include/")
+  endif()
+
+  add_library(fakeclock SHARED src/fakeclock.c)
+  target_link_libraries(fakeclock PRIVATE dl)
+  set_target_properties(fakeclock PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+  add_executable(lumibake
+    src/pm_nvenc_gl.cpp
+    src/pm_hud.cpp
+  )
+  target_include_directories(lumibake PRIVATE
+    src
+    ${PROJECTM_INCLUDE_DIR}
+    ${NVENC_INCLUDE_DIR}
+    ${FREETYPE_INCLUDE_DIRS}
+  )
+  target_link_libraries(lumibake PRIVATE
+    playlist
+    ${PROJECTM_LIBRARY}
+    ${EGL_LIBRARY}
+    ${GL_LIBRARY}
+    ${FREETYPE_LIBRARY}
+    dl
+  )
+endif()

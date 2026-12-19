@@ -1,0 +1,72 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build playlist tests
+        run: |
+          cmake -S . -B build -DLUMIBAKE_BUILD_BAKER=OFF
+          cmake --build build
+          ctest --test-dir build --output-on-failure
+      - name: Wrapper help works before a GPU build
+        run: ./bin/lumibake --help
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y shellcheck
+      - run: shellcheck --severity=warning bin/lumibake scripts/build.sh scripts/owasp-gate.sh
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 \
+            dir /repo --redact --verbose
+
+  owasp-sast:
+    runs-on: ubuntu-latest
+    container:
+      image: semgrep/semgrep:1.122.0
+    steps:
+      - uses: actions/checkout@v7
+      - name: Semgrep OWASP gate
+        run: |
+          semgrep scan \
+            --config p/owasp-top-ten \
+            --config p/secrets \
+            --config security/semgrep/ \
+            --error \
+            --metrics off
+
+  ci:
+    if: always()
+    needs: [test, shellcheck, secret-scan, owasp-sast]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require every gate
+        run: |
+          test "${{ needs.test.result }}" = success
+          test "${{ needs.shellcheck.result }}" = success
+          test "${{ needs.secret-scan.result }}" = success
+          test "${{ needs.owasp-sast.result }}" = success

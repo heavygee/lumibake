@@ -1,0 +1,6 @@
+rules:
+  - id: lumibake-no-shell-quote-in-path
+    languages: [cpp]
+    severity: INFO
+    message: Audio and output paths are interpolated into ffmpeg shell commands; reject quotes before building the command.
+    pattern: popen($CMD, "r")
