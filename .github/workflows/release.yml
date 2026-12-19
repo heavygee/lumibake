@@ -16,15 +16,18 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Decide version
         id: ver
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" == "workflow_dispatch" ]]; then
-            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            echo "version=${INPUT_VERSION}" >> "$GITHUB_OUTPUT"
             echo "ship=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -44,7 +47,7 @@ jobs:
         if: steps.ver.outputs.ship == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
-          ver="${{ steps.ver.outputs.version }}"
-          gh release create "v${ver}" --title "v${ver}" --generate-notes
+          gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes

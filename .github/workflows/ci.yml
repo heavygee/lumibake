@@ -17,7 +17,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build playlist tests
         run: |
           cmake -S . -B build -DLUMIBAKE_BUILD_BAKER=OFF
@@ -29,14 +29,14 @@ jobs:
   shellcheck:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: sudo apt-get update && sudo apt-get install -y shellcheck
       - run: shellcheck --severity=warning bin/lumibake scripts/build.sh scripts/owasp-gate.sh
 
   secret-scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: gitleaks
@@ -49,7 +49,7 @@ jobs:
     container:
       image: semgrep/semgrep:1.122.0
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Semgrep OWASP gate
         run: |
           semgrep scan \
@@ -65,8 +65,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          SHELLCHECK_RESULT: ${{ needs.shellcheck.result }}
+          SECRET_RESULT: ${{ needs.secret-scan.result }}
+          OWASP_RESULT: ${{ needs.owasp-sast.result }}
         run: |
-          test "${{ needs.test.result }}" = success
-          test "${{ needs.shellcheck.result }}" = success
-          test "${{ needs.secret-scan.result }}" = success
-          test "${{ needs.owasp-sast.result }}" = success
+          test "$TEST_RESULT" = success
+          test "$SHELLCHECK_RESULT" = success
+          test "$SECRET_RESULT" = success
+          test "$OWASP_RESULT" = success
