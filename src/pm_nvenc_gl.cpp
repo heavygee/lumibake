@@ -4,6 +4,7 @@
 #include <GL/gl.h>
 #include <ffnvcodec/nvEncodeAPI.h>
 #include <libprojectM/projectM.hpp>
+#include "ffmpeg_exec.h"
 #include "pm_hud.h"
 #include "playlist.h"
 
@@ -110,16 +111,13 @@ static void loadFboFns() {
         die("FBO entry points missing");
 }
 
-static bool pathHasQuote(const char *path) {
-    return std::strchr(path, '\'') != nullptr;
-}
-
 static std::vector<float> decodeStereoF32(const char *path) {
-    if (pathHasQuote(path)) die("audio path must not contain a single quote");
-    std::string cmd = std::string("ffmpeg -hide_banner -loglevel error -i '") + path +
-                      "' -ac 2 -ar 44100 -f f32le -";
-    FILE *fp = popen(cmd.c_str(), "r");
-    if (!fp) die("ffmpeg decode popen failed");
+    pid_t pid = -1;
+    FILE *fp = ffmpegSpawnRead(
+        {"ffmpeg", "-hide_banner", "-loglevel", "error", "-i", path, "-ac", "2", "-ar", "44100",
+         "-f", "f32le", "-"},
+        &pid);
+    if (!fp) die("ffmpeg decode spawn failed");
     std::vector<float> samples;
     float buf[4096];
     while (true) {
@@ -127,7 +125,8 @@ static std::vector<float> decodeStereoF32(const char *path) {
         if (n == 0) break;
         samples.insert(samples.end(), buf, buf + n);
     }
-    pclose(fp);
+    int decodeRc = ffmpegSpawnClose(fp, pid);
+    if (decodeRc != 0) die("ffmpeg decode failed");
     if (samples.size() < 2) die("decoded no audio");
     return samples;
 }
@@ -436,11 +435,9 @@ int main(int argc, char **argv) {
     for (auto &sl : ring) drainSlot(sl);
     fclose(raw);
 
-    if (pathHasQuote(outPath) || pathHasQuote(rawPath.c_str())) die("output path must not contain a single quote");
-    std::string mux = std::string("ffmpeg -y -hide_banner -loglevel error -fflags +genpts -r 30 -i '") + rawPath +
-                      "' -i '" + audioPath +
-                      "' -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 192k -movflags +faststart '" + outPath + "'";
-    int muxRc = std::system(mux.c_str());
+    int muxRc = ffmpegRunArgv({"ffmpeg", "-y", "-hide_banner", "-loglevel", "error", "-fflags", "+genpts",
+                               "-r", "30", "-i", rawPath, "-i", audioPath, "-map", "0:v:0", "-map", "1:a:0",
+                               "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", outPath});
 
     for (auto &sl : ring) {
         if (sl.registered) nv.api.nvEncUnregisterResource(nv.enc, sl.registered);

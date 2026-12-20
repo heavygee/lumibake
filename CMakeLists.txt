@@ -12,8 +12,16 @@ target_include_directories(playlist PUBLIC src)
 add_executable(test_playlist tests/test_playlist.cpp)
 target_link_libraries(test_playlist PRIVATE playlist)
 
+add_library(ffmpeg_exec STATIC src/ffmpeg_exec.cpp)
+target_include_directories(ffmpeg_exec PUBLIC src)
+
+add_executable(test_ffmpeg_exec tests/test_ffmpeg_exec.cpp)
+target_link_libraries(test_ffmpeg_exec PRIVATE ffmpeg_exec)
+target_compile_definitions(test_ffmpeg_exec PRIVATE LUMIBAKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 enable_testing()
 add_test(NAME playlist COMMAND test_playlist)
+add_test(NAME ffmpeg_exec COMMAND test_ffmpeg_exec)
 
 if(LUMIBAKE_BUILD_BAKER)
   find_package(PkgConfig REQUIRED)
@@ -42,6 +50,7 @@ if(LUMIBAKE_BUILD_BAKER)
     src/pm_nvenc_gl.cpp
     src/pm_hud.cpp
   )
+  target_link_libraries(lumibake PRIVATE ffmpeg_exec)
   target_include_directories(lumibake PRIVATE
     src
     ${PROJECTM_INCLUDE_DIR}
