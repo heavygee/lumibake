@@ -16,9 +16,10 @@ Live MilkDrop follows the wall clock. Screen recording that clock drops frames a
 | [projectffmpeg](https://gitlab.com/AntiSol/projectffmpeg) | Python projectM to ffmpeg, NVENC via encoder flags | CPU frame handoff. Overlay is a second ffmpeg drawtext pass. |
 | [MilkRun](https://github.com/Locke-Werks/milkrun) | Offline deterministic MilkDrop on Windows, H.265 Main10 | Closest quality bar. Windows only, one preset per job, no overlays by design. |
 | [tools-moviegen](https://github.com/projectM-visualizer/tools-moviegen) | QuickTime movie generator | Unmaintained. |
-| projectM issues [#205](https://github.com/projectM-visualizer/projectm/issues/205) | Official export request | Core library still has no supported offline baker. |
+| projectM [#740](https://github.com/projectM-visualizer/projectm/issues/740) / [#817](https://github.com/projectM-visualizer/projectm/pull/817) | `projectm_set_frame_time()`, documented for "encoding a video as fast as projectM can render frames" | Supported offline clock, `@since 4.2.0`. Unreleased as of 2026-12-20; latest release is 4.1.8. |
+| [Butterchurn](https://github.com/jberg/butterchurn) | WebGL MilkDrop, `render({ elapsedTime, audioLevels })` | Supported time override in the browser. No GPU encode path. |
 
-lumibake keeps the Linux projectM 3 path, GPU encode, mix progress HUD, and a new random preset on every track.
+lumibake keeps the Linux projectM 3 path, GPU encode, mix progress HUD, and a new random preset on every track. projectM 3 has no frame-time API, so `libfakeclock.so` intercepts `gettimeofday` and `clock_gettime`. That hack is unofficial. The metronome test below is the evidence that it holds.
 
 ## Install
 
@@ -38,7 +39,7 @@ No Docker. The baker needs the host NVIDIA driver, projectM presets, and NVENC. 
 /home/heavygee/coding/lumibake/bin/lumibake mix.wav out.mp4 1280 720 playlist.txt
 ```
 
-Playlist lines are `artist|title|album|duration`. `PM_SEED` pins the preset deck. `LUMIBAKE_PRESET_DIR` overrides `/usr/share/projectM/presets`.
+Playlist lines are `artist|title|album|duration`. `PM_SEED` pins the preset deck. `LUMIBAKE_PRESET_DIR` overrides `/usr/share/projectM/presets`. Each track's preset is locked; `LUMIBAKE_PRESET_LOCK=0` lets projectM switch on its own. The log line `preset_drift_frames=N` counts frames where projectM showed a preset lumibake did not pick.
 
 PATH: `ln -sf /home/heavygee/coding/lumibake/bin/lumibake /home/heavygee/bin/lumibake`
 
@@ -53,6 +54,30 @@ ctest --test-dir /tmp/lumibake-ci --output-on-failure
 ```
 
 GPU bake is a host burn, not a GitHub runner job. Distro projectM packages on common CI images are not the 3.1.12 API this baker links.
+
+### Metronome sync test
+
+Does the fake clock keep visuals on the beat at faster than realtime? Bake a 60 s 1 Hz click track and 60 s of silence through the same locked preset, then phase-fold frame motion (click minus silence) around each click:
+
+```bash
+/home/heavygee/coding/lumibake/scripts/metronome-run.sh
+python3 /home/heavygee/coding/lumibake/scripts/metronome-analyze.py
+```
+
+Output lands in `/tmp/lumibake-metronome` (`METRONOME_DIR` overrides). On the studio 5090, 2026-12-20, 8 random presets:
+
+| Preset | Motion SNR | Peak lag |
+| --- | --- | --- |
+| Rovastar & Geiss - Approach (Vectrip Mix) | 109.6 | 0 ms |
+| Unchained & Rovastar - Wormhole Pillars | 26.0 | 0 ms |
+| Unchained - Beat Demo 2-1 | 11.5 | 0 ms |
+| nil - Tim Leary's Amazing Waterslide | 8.4 | 67 ms |
+| Unchained - Goofy Beat Detection | 5.3 | 0 ms |
+| Geiss - Swirlie 2 | 3.8 | 67 ms |
+| Geiss - Constant Velocity | 2.2 | 0 ms |
+| Unchained & Illusion - Spirit Morph | 1.5 | 67 ms |
+
+SNR is peak over median absolute deviation across the 30 phase bins; under about 4 the preset barely reacts to transients. Peak lag 0 ms means the response lands on the click's own 33 ms frame. Muxed clicks sit at 0.999 s, 1.997 s, 2.999 s against video starting at 0. The render loop ran 60 s of audio in about 1.2 s. Approach and Goofy Beat Detection were not byte-identical on rerun; across three runs their SNR ranged 96 to 112 and 5.0 to 5.3, and the peak lag held.
 
 ## Docs
 

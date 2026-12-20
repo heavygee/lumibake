@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Lock each track's preset; `LUMIBAKE_PRESET_LOCK=0` opts out. Log `preset_drift_frames`.
+- Add the metronome sync test (`scripts/metronome-run.sh`, `scripts/metronome-analyze.py`).
+- Cite projectM 4.2 `projectm_set_frame_time` as the supported offline clock.
+
 ## 0.1.0 - 2026-12-19
 
 - Extract the GPU MilkDrop baker from the Listen spike.
