@@ -243,16 +243,23 @@ int main(int argc, char **argv) {
     std::mt19937 rng(seed);
     std::shuffle(presetDeck.begin(), presetDeck.end(), rng);
     size_t presetCursor = 0;
+    const char *lockEnv = std::getenv("LUMIBAKE_PRESET_LOCK");
+    const bool presetLock = !(lockEnv && std::strcmp(lockEnv, "0") == 0);
+    unsigned activePreset = 0;
     auto pickPreset = [&](int trackIndex) {
         unsigned idx = presetDeck[presetCursor % presetDeck.size()];
         presetCursor += 1;
+        // projectM 3 auto-switches mid-track even with presetDuration=999 unless locked.
+        pm.setPresetLock(false);
         pm.selectPreset(idx, true);
+        pm.setPresetLock(presetLock);
+        activePreset = idx;
         std::cerr << "preset track=" << (trackIndex + 1)
                   << " index=" << idx
                   << " name=" << pm.getPresetName(idx) << "\n";
     };
     pickPreset(0);
-    std::cerr << "preset_pool=" << playlistSize << " seed=" << seed << "\n";
+    std::cerr << "preset_pool=" << playlistSize << " seed=" << seed << " lock=" << presetLock << "\n";
 
     Nv nv = openNvenc();
     NV_ENC_PRESET_CONFIG preset{};
@@ -344,6 +351,7 @@ int main(int argc, char **argv) {
     int submitted = 0;
     const bool doFinish = std::getenv("PM_GLFINISH") != nullptr;
     double tRender = 0, tBlit = 0, tEnc = 0, tDrain = 0;
+    int presetDriftFrames = 0;
     const double tLoop0 = wallNow();
     int lastTrack = -1;
     for (int i = 0; i < totalFrames; ++i) {
@@ -374,6 +382,8 @@ int main(int argc, char **argv) {
         glViewport(0, 0, W, H);
         t0 = wallNow();
         pm.renderFrame();
+        unsigned shownPreset = activePreset;
+        if (!pm.selectedPresetIndex(shownPreset) || shownPreset != activePreset) presetDriftFrames++;
         pBindFramebuffer(GL_FRAMEBUFFER, 0);
         if (!hudTracks.empty()) hudDraw(static_cast<double>(i) / FPS, hudTracks);
         tRender += wallNow() - t0;
@@ -415,6 +425,7 @@ int main(int argc, char **argv) {
               << " setup=" << (tNvenc - tEgl)
               << " render=" << tRender << " blit=" << tBlit << " encode=" << tEnc
               << " drain=" << tDrain << " loop=" << (tLoop1 - tLoop0) << "\n";
+    std::cerr << "preset_drift_frames=" << presetDriftFrames << "\n";
 
     NV_ENC_PIC_PARAMS eos{};
     eos.version = NV_ENC_PIC_PARAMS_VER;
