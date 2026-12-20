@@ -4,6 +4,7 @@
 
 - Let the labels workflow check out the repository (`contents: read`).
 - Spawn ffmpeg with argv for decode and mux. User paths no longer go through a shell.
+- Record that the CodeQL command-line-injection alerts closed.
 
 ## 0.2.0 - 2026-12-20
 
