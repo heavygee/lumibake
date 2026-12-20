@@ -29,10 +29,10 @@ Use Conventional Commits: `feat`, `fix`, `docs`, `chore`, `ci`, `test`, `refacto
 
 ## Pull requests
 
-Default path is a branch and pull request. Solo direct pushes to `main` are allowed only with a wrap-up pass: tests green, tree clean, and `main` matching origin.
+Default path is a branch and pull request. `main` requires a pull request and a green aggregate `ci` check.
 
 Dependabot pull requests auto-merge when aggregate `ci` is green. Human pull requests stay manual unless labeled `automerge`.
 
-Never bypass branch protection as routine. If a ruleset blocks a merge, stop and ask the maintainer.
+Never bypass branch protection as routine. If protection blocks a merge, stop and ask the maintainer.
 
 Do not commit secrets, media burns, or `.env` files.
