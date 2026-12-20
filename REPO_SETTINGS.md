@@ -1,36 +1,35 @@
 # Repository settings
 
 Owner identity: GitHub user `heavygee`. Probe date: 2026-12-20.
+Visibility: public. Homepage: https://heavygee.github.io/lumibake/
 
-## Visibility plan
+## Live probe
 
-Build the public OSS baseline while the repo is still private, then flip
-visibility. After the flip, re-run the Tier H probes below.
-
-## Intended public settings
-
-| Control | Target |
+| Control | State |
 | --- | --- |
-| Secret scanning | On |
-| Secret push protection | On |
-| Private vulnerability reporting | On |
-| CodeQL default setup | C/C++ + Actions + Python |
-| Dependabot alerts and security updates | On |
+| Secret scanning | Enabled |
+| Secret push protection | Enabled |
+| Private vulnerability reporting | Enabled |
+| CodeQL default setup | Configured: `actions`, `c-cpp`, `python` |
+| Code Quality | Unavailable on this plan (`404`) |
+| Dependabot alerts | Enabled |
+| Dependabot security updates | Enabled |
 | Dependabot version updates | `.github/dependabot.yml` (`github-actions`, cooldown 7 days) |
-| Branch protection on `main` | Require aggregate check `ci` |
-| Allow auto-merge | On, after `ci` is required |
-| GitHub Pages | GitHub Actions source |
-| Social preview | `.github/social-preview.png` uploaded in Settings |
+| Branch protection on `main` | Required check `ci`; pull request required; approving reviews `0`; admins may bypass |
+| Allow auto-merge | On |
+| GitHub Pages | GitHub Actions; https://heavygee.github.io/lumibake/ |
+| Social preview file | `.github/social-preview.png` committed; upload once in Settings → General → Social preview |
 | Delete branch on merge | On |
+| Sponsor button | Waiting on the operator funding handle. No `FUNDING.yml` until that handle is named. |
 
-## Plan notes
+## Notes
 
-- Branch protection on a private free repo is unavailable. Protect `main` immediately after the public flip.
-- This CLI has no pip or npm production lockfile. F-lite `pip-audit` is recorded as not applicable.
+- This CLI has no pip or npm production lockfile. F-lite `pip-audit` is not applicable.
 - Release train: conventional `feat` / breaking on `main` publishes a GitHub Release. Patch releases are `workflow_dispatch`.
-- Dependabot PRs auto-merge on green `ci` via `.github/workflows/dependabot-auto-merge.yml`.
-- Sponsor button: waiting on the operator funding handle. Do not invent a `FUNDING.yml`.
+- Dependabot PRs auto-merge on green `ci`. Native auto-merge is also enabled now that `ci` is required.
+- Contact paths stay on GitHub. This project does not publish an email address.
 - Custom marketing domain: not requested.
+- Required merge gate is the aggregate check `ci`.
 
 ## Ship train
 
