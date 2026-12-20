@@ -23,7 +23,7 @@ Visibility: public. Homepage: https://heavygee.github.io/lumibake/
 | Social preview | Custom image not uploaded. GitHub still serves the generated Open Graph card. File `.github/social-preview.png` is in the repo for the Settings upload. |
 | Delete branch on merge | On |
 | Sponsor button | Waiting on the operator funding handle. No `FUNDING.yml` until that handle is named. |
-| CodeQL alerts | Two open critical `cpp/command-line-injection` alerts on `src/pm_nvenc_gl.cpp` (`popen` / `system` with user paths) |
+| CodeQL alerts | Zero open. The two critical `cpp/command-line-injection` alerts closed after ffmpeg argv spawn landed. |
 
 ## Notes
 
