@@ -77,7 +77,7 @@ Output lands in `/tmp/lumibake-metronome` (`METRONOME_DIR` overrides). On the st
 | Geiss - Constant Velocity | 2.2 | 0 ms |
 | Unchained & Illusion - Spirit Morph | 1.5 | 67 ms |
 
-SNR is peak over median absolute deviation across the 30 phase bins; under about 4 the preset barely reacts to transients. Peak lag 0 ms means the response lands on the click's own 33 ms frame. Muxed clicks sit at 0.999 s, 1.997 s, 2.999 s against video starting at 0. The render loop ran 60 s of audio in about 1.2 s. Two of eight presets were not byte-identical on rerun; the response still aligned.
+SNR is peak over median absolute deviation across the 30 phase bins; under about 4 the preset barely reacts to transients. Peak lag 0 ms means the response lands on the click's own 33 ms frame. Muxed clicks sit at 0.999 s, 1.997 s, 2.999 s against video starting at 0. The render loop ran 60 s of audio in about 1.2 s. Approach and Goofy Beat Detection were not byte-identical on rerun; across three runs their SNR ranged 96 to 112 and 5.0 to 5.3, and the peak lag held.
 
 ## Docs
 

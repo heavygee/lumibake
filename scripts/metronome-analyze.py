@@ -51,10 +51,10 @@ def score(folded):
             "snr_mad": round((folded[peak] - med) / mad, 1), "peak": round(folded[peak], 3), "median": round(med, 3)}
 
 
-def vmd5(path):
+def vhash(path):
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v", "-f", "rawvideo", "-"],
                          check=True, capture_output=True).stdout
-    return hashlib.md5(raw).hexdigest()
+    return hashlib.sha256(raw).hexdigest()
 
 
 def logval(path, key):
@@ -77,8 +77,8 @@ for pid, name in names.items():
         "id": pid, "name": name, "frames": n,
         "motion": score(fm), "luma": score(fold(diff_l)),
         "motion_fold": [round(v, 3) for v in fm],
-        "silence_identical_to_click": vmd5(click) == vmd5(sil),
-        "deterministic_rerun": vmd5(click) == vmd5(W / f"out/{pid}-click-rerun.mp4"),
+        "silence_identical_to_click": vhash(click) == vhash(sil),
+        "deterministic_rerun": vhash(click) == vhash(W / f"out/{pid}-click-rerun.mp4"),
         "drift_frames": logval(W / f"out/{pid}-click.log", "preset_drift_frames"),
     })
     print(pid, name, report["presets"][-1]["motion"], file=sys.stderr)
