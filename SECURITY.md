@@ -3,8 +3,8 @@
 ## Scope
 
 lumibake is a local bake CLI. It reads audio paths you pass, loads projectM
-presets from disk, and shells out to ffmpeg to mux the result. A crafted path
-or preset is the main risk.
+presets from disk, and starts ffmpeg with an argument vector to decode and mux.
+A crafted path or preset is the main risk.
 
 ## Reporting
 
@@ -29,8 +29,8 @@ body beyond what is needed to prove impact; redact where possible.
 ## Rules for contributors and agents
 
 - Never log or commit passwords, tokens, or API cookies.
-- Do not pass untrusted paths that contain quotes. The baker rejects single
-  quotes in audio and output paths.
+- Treat audio and output paths as untrusted filenames. The baker passes those
+  paths to ffmpeg as argv and does not run a shell.
 - Keep `.env` files out of git.
 
 ## Prod / staging

@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Let the labels workflow check out the repository (`contents: read`).
+- Spawn ffmpeg with argv for decode and mux. User paths no longer go through a shell.
 
 ## 0.2.0 - 2026-12-20
 
