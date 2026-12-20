@@ -11,16 +11,19 @@ Visibility: public. Homepage: https://heavygee.github.io/lumibake/
 | Secret push protection | Enabled |
 | Private vulnerability reporting | Enabled |
 | CodeQL default setup | Configured: `actions`, `c-cpp`, `python` |
-| Code Quality | Unavailable on this plan (`404`) |
+| Code Quality | Unavailable on this personal account (`404`) |
+| Secret scanning non-provider patterns | Disabled |
+| Secret scanning validity checks | Disabled |
 | Dependabot alerts | Enabled |
 | Dependabot security updates | Enabled |
 | Dependabot version updates | `.github/dependabot.yml` (`github-actions`, cooldown 7 days) |
-| Branch protection on `main` | Required check `ci`; pull request required; approving reviews `0`; admins may bypass |
+| Branch protection on `main` | Classic protection: required check `ci`; pull request required; approving reviews `0`; admins may bypass |
 | Allow auto-merge | On |
 | GitHub Pages | GitHub Actions; https://heavygee.github.io/lumibake/ |
-| Social preview file | `.github/social-preview.png` committed; upload once in Settings → General → Social preview |
+| Social preview | Custom image not uploaded. GitHub still serves the generated Open Graph card. File `.github/social-preview.png` is in the repo for the Settings upload. |
 | Delete branch on merge | On |
 | Sponsor button | Waiting on the operator funding handle. No `FUNDING.yml` until that handle is named. |
+| CodeQL alerts | Two open critical `cpp/command-line-injection` alerts on `src/pm_nvenc_gl.cpp` (`popen` / `system` with user paths) |
 
 ## Notes
 
