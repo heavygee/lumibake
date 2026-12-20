@@ -1,5 +1,7 @@
 #include "ffmpeg_exec.h"
 
+#include <errno.h>
+#include <fcntl.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -18,7 +20,11 @@ static std::vector<char *> argvPtrs(std::vector<std::string> &args) {
 
 static int waitPid(pid_t pid) {
     int status = 0;
-    if (waitpid(pid, &status, 0) < 0) return 127;
+    pid_t rc;
+    do {
+        rc = waitpid(pid, &status, 0);
+    } while (rc < 0 && errno == EINTR);
+    if (rc < 0) return 127;
     if (WIFEXITED(status)) return WEXITSTATUS(status);
     return 127;
 }
@@ -27,7 +33,7 @@ FILE *ffmpegSpawnRead(const std::vector<std::string> &argsIn, pid_t *pidOut) {
     if (argsIn.empty() || pidOut == nullptr) return nullptr;
     std::vector<std::string> args = argsIn;
     int fds[2];
-    if (pipe(fds) != 0) return nullptr;
+    if (pipe2(fds, O_CLOEXEC) != 0) return nullptr;
 
     posix_spawn_file_actions_t actions;
     if (posix_spawn_file_actions_init(&actions) != 0) {

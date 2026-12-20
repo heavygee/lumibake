@@ -1,6 +1,7 @@
 #include "ffmpeg_exec.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -27,12 +28,26 @@ static std::string slurp(FILE *fp) {
     return out;
 }
 
+static std::string readFile(const std::string &path) {
+    std::ifstream in(path);
+    return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+static void expectNoShellCalls(const std::string &path) {
+    std::string src = readFile(path);
+    expect(!src.empty(), (path + " is readable").c_str());
+    expect(src.find("popen(") == std::string::npos, (path + " does not call popen").c_str());
+    expect(src.find("system(") == std::string::npos, (path + " does not call system").c_str());
+    expect(src.find("/bin/sh") == std::string::npos, (path + " does not invoke /bin/sh").c_str());
+}
+
 int main() {
     const std::string pwned = "/tmp/lumibake-ffmpeg-exec-pwned";
     unlink(pwned.c_str());
 
     pid_t pid = -1;
-    const std::string payload = std::string("ok;touch ") + pwned + "$(touch " + pwned + ")";
+    const std::string payload =
+        std::string("ok;'") + ";touch " + pwned + ";$(touch " + pwned + ")";
     FILE *fp = ffmpegSpawnRead({"/bin/echo", payload}, &pid);
     expect(fp != nullptr, "echo spawn returns a pipe");
     std::string echoed = fp ? slurp(fp) : "";
@@ -43,7 +58,10 @@ int main() {
     expect(ffmpegRunArgv({"/bin/true"}) == 0, "true exits 0");
     expect(ffmpegRunArgv({"/bin/false"}) != 0, "false exits nonzero");
 
-    if (ffmpegRunArgv({"ffmpeg", "-hide_banner", "-loglevel", "error", "-version"}) == 0) {
+    const char *requireFfmpeg = std::getenv("LUMIBAKE_REQUIRE_FFMPEG");
+    bool haveFfmpeg = ffmpegRunArgv({"ffmpeg", "-hide_banner", "-loglevel", "error", "-version"}) == 0;
+    if (requireFfmpeg && requireFfmpeg[0] != '\0') expect(haveFfmpeg, "ffmpeg is installed");
+    if (haveFfmpeg) {
         const std::string wav = "/tmp/lumibake-src.wav";
         const std::string nasty = "/tmp/lumibake-in's;$(x)`id` file.wav";
         unlink(nasty.c_str());
@@ -64,18 +82,17 @@ int main() {
         while (pcm && std::fread(drain, sizeof(float), 1024, pcm) > 0) {
         }
         expect(pcm && ffmpegSpawnClose(pcm, decodePid) == 0, "decode exits 0");
-        expect(access(pwned.c_str(), F_OK) != 0, "decode argv does not run a shell");
         unlink(nasty.c_str());
         unlink(wav.c_str());
     }
 
-    std::ifstream baker(std::string(LUMIBAKE_SOURCE_DIR) + "/src/pm_nvenc_gl.cpp");
-    expect(bool(baker), "baker source is readable");
-    std::string src((std::istreambuf_iterator<char>(baker)), std::istreambuf_iterator<char>());
-    expect(src.find("popen(") == std::string::npos, "baker does not call popen");
-    expect(src.find("std::system(") == std::string::npos, "baker does not call std::system");
-    expect(src.find("ffmpegSpawnRead") != std::string::npos, "baker decodes through argv spawn");
-    expect(src.find("ffmpegRunArgv") != std::string::npos, "baker muxes through argv spawn");
+    expectNoShellCalls(std::string(LUMIBAKE_SOURCE_DIR) + "/src/pm_nvenc_gl.cpp");
+    expectNoShellCalls(std::string(LUMIBAKE_SOURCE_DIR) + "/src/ffmpeg_exec.cpp");
+    std::string baker = readFile(std::string(LUMIBAKE_SOURCE_DIR) + "/src/pm_nvenc_gl.cpp");
+    expect(baker.find("ffmpegSpawnRead") != std::string::npos, "baker decodes through argv spawn");
+    expect(baker.find("ffmpegRunArgv") != std::string::npos, "baker muxes through argv spawn");
+    std::string helper = readFile(std::string(LUMIBAKE_SOURCE_DIR) + "/src/ffmpeg_exec.cpp");
+    expect(helper.find("posix_spawnp") != std::string::npos, "helper uses posix_spawnp");
 
     if (failures) {
         std::fprintf(stderr, "%d ffmpeg exec tests failed\n", failures);
