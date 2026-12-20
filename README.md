@@ -1,8 +1,14 @@
 # lumibake
 
+[![CI](https://github.com/heavygee/lumibake/actions/workflows/ci.yml/badge.svg)](https://github.com/heavygee/lumibake/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Docs](https://img.shields.io/badge/docs-github.io-blue)](https://heavygee.github.io/lumibake/)
+
 Audio in, baked MilkDrop visuals out. lumibake renders projectM presets on an NVIDIA GPU and writes a 720p H.264/AAC MP4 with optional MTV-style track HUD.
 
 The name is the job: bake the light from the track, faster than realtime.
+
+Contributing · [Security](SECURITY.md) · [Support](SUPPORT.md) · [Docs](https://heavygee.github.io/lumibake/) · [Changelog](CHANGELOG.md)
 
 ## Why this exists
 
@@ -28,27 +34,33 @@ On the bake host:
 ```bash
 sudo apt-get install -y cmake g++ libprojectm-dev libegl1-mesa-dev libgl1-mesa-dev libfreetype-dev ffmpeg
 git clone --branch n13.0.19.0 --depth 1 https://github.com/FFmpeg/nv-codec-headers.git /tmp/nv-codec-headers-13.0
-bash /home/heavygee/coding/lumibake/scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include
+git clone https://github.com/heavygee/lumibake.git
+cd lumibake
+bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include
 ```
 
-No Docker. The baker needs the host NVIDIA driver, projectM presets, and NVENC. A container would still mount those, so the host build is the honest interface.
+The baker needs the host NVIDIA driver, projectM presets, and NVENC.
 
 ## Run
 
 ```bash
-/home/heavygee/coding/lumibake/bin/lumibake mix.wav out.mp4 1280 720 playlist.txt
+./bin/lumibake mix.wav out.mp4 1280 720 playlist.txt
 ```
 
 Playlist lines are `artist|title|album|duration`. `PM_SEED` pins the preset deck. `LUMIBAKE_PRESET_DIR` overrides `/usr/share/projectM/presets`. Each track's preset is locked; `LUMIBAKE_PRESET_LOCK=0` lets projectM switch on its own. The log line `preset_drift_frames=N` counts frames where projectM showed a preset lumibake did not pick.
 
-PATH: `ln -sf /home/heavygee/coding/lumibake/bin/lumibake /home/heavygee/bin/lumibake`
+Optional PATH link, from the clone:
 
-The wrapper sets `LD_PRELOAD` to `build/libfakeclock.so`. No virtualenv.
+```bash
+ln -sf "$PWD/bin/lumibake" "$HOME/.local/bin/lumibake"
+```
+
+The wrapper sets `LD_PRELOAD` to `build/libfakeclock.so`.
 
 ## Tests
 
 ```bash
-cmake -S /home/heavygee/coding/lumibake -B /tmp/lumibake-ci -DLUMIBAKE_BUILD_BAKER=OFF
+cmake -S . -B /tmp/lumibake-ci -DLUMIBAKE_BUILD_BAKER=OFF
 cmake --build /tmp/lumibake-ci
 ctest --test-dir /tmp/lumibake-ci --output-on-failure
 ```
@@ -60,11 +72,11 @@ GPU bake is a host burn, not a GitHub runner job. Distro projectM packages on co
 Does the fake clock keep visuals on the beat at faster than realtime? Bake a 60 s 1 Hz click track and 60 s of silence through the same locked preset, then phase-fold frame motion (click minus silence) around each click:
 
 ```bash
-/home/heavygee/coding/lumibake/scripts/metronome-run.sh
-python3 /home/heavygee/coding/lumibake/scripts/metronome-analyze.py
+./scripts/metronome-run.sh
+python3 ./scripts/metronome-analyze.py
 ```
 
-Output lands in `/tmp/lumibake-metronome` (`METRONOME_DIR` overrides). On the studio 5090, 2026-12-20, 8 random presets:
+Output lands in `/tmp/lumibake-metronome` (`METRONOME_DIR` overrides). On an RTX 5090 bake host, 2026-12-20, 8 random presets:
 
 | Preset | Motion SNR | Peak lag |
 | --- | --- | --- |
@@ -83,6 +95,9 @@ SNR is peak over median absolute deviation across the 30 phase bins; under about
 
 - [CONTRIBUTING.md](CONTRIBUTING.md)
 - [SECURITY.md](SECURITY.md)
+- [SUPPORT.md](SUPPORT.md)
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - [CHANGELOG.md](CHANGELOG.md)
+- [REPO_SETTINGS.md](REPO_SETTINGS.md)
 
 libprojectM is LGPL. This repo's own code is MIT.

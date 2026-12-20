@@ -33,6 +33,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y shellcheck
       - run: shellcheck --severity=warning bin/lumibake scripts/build.sh scripts/owasp-gate.sh scripts/metronome-run.sh
 
+
   secret-scan:
     runs-on: ubuntu-latest
     steps:
@@ -42,7 +43,7 @@ jobs:
       - name: gitleaks
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.30.1 \
-            dir /repo --redact --verbose
+            detect --source /repo --redact --verbose --log-opts=HEAD
 
   owasp-sast:
     runs-on: ubuntu-latest
@@ -50,18 +51,33 @@ jobs:
       image: semgrep/semgrep:1.122.0
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Semgrep self-test
+        run: bash scripts/owasp-gate.sh --self-test
       - name: Semgrep OWASP gate
         run: |
           semgrep scan \
             --config p/owasp-top-ten \
+            --config p/python \
             --config p/secrets \
             --config security/semgrep/ \
             --error \
             --metrics off
 
+  security-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: No packaged runtime lockfile
+        run: |
+          if [ -f requirements.txt ] || [ -f package-lock.json ]; then
+            echo "unexpected lockfile; add a real audit job" >&2
+            exit 1
+          fi
+          echo "lumibake has no pip/npm production lockfile; F-lite audit is not applicable."
+
   ci:
     if: always()
-    needs: [test, shellcheck, secret-scan, owasp-sast]
+    needs: [test, shellcheck, secret-scan, owasp-sast, security-audit]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate
@@ -70,8 +86,10 @@ jobs:
           SHELLCHECK_RESULT: ${{ needs.shellcheck.result }}
           SECRET_RESULT: ${{ needs.secret-scan.result }}
           OWASP_RESULT: ${{ needs.owasp-sast.result }}
+          AUDIT_RESULT: ${{ needs.security-audit.result }}
         run: |
           test "$TEST_RESULT" = success
           test "$SHELLCHECK_RESULT" = success
           test "$SECRET_RESULT" = success
           test "$OWASP_RESULT" = success
+          test "$AUDIT_RESULT" = success

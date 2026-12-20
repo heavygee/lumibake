@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/heavygee/lumibake/security/advisories/new
+    about: Report security issues privately. Do not use public issues.
+  - name: Question / support
+    url: https://github.com/heavygee/lumibake/issues/new?template=bug_report.yml
+    about: How-do-I questions can use the bug template and the question label.

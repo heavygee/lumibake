@@ -1,0 +1,21 @@
+# lumibake
+
+Bake MilkDrop visuals from audio, faster than realtime.
+
+```bash
+git clone https://github.com/heavygee/lumibake.git
+cd lumibake
+bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include
+./bin/lumibake mix.wav out.mp4 1280 720 playlist.txt
+```
+
+- **Repository:** [github.com/heavygee/lumibake](https://github.com/heavygee/lumibake)
+- **Support:** [SUPPORT.md](https://github.com/heavygee/lumibake/blob/main/SUPPORT.md)
+
+## Quick links
+
+| Topic | Page |
+| --- | --- |
+| How the baker is structured | [Architecture](architecture.md) |
+| Host, codec, and clock limits | [Bake limits](bake-limits.md) |
+| Report bugs | [Issues](https://github.com/heavygee/lumibake/issues) |
