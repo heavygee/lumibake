@@ -6,3 +6,4 @@
 .agents/
 .claude/
 .skills/
+__pycache__/
