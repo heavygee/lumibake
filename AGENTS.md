@@ -34,6 +34,8 @@ Default resting state for this repo is **clean main only**. Before claiming idle
 4. **PRs:** no open PRs left unmerged that this session created or was driving.
 5. **Issues:** close GitHub issues this session actually finished.
 6. **Local branches:** delete merged topic branches locally and on origin after merge.
-7. **Ship:** after **feat / breaking** merges to `main`, a **GitHub Release** exists for that HEAD.
+7. **Ship:** after **feat / breaking** merges to `main`, a **GitHub Release** exists for that HEAD. Patch merges wait for an on-demand release dispatch.
 
-GPU burns run on the studio host with projectM 3.1.12. Do not treat a GitHub playlist test as a visual bake proof.
+Never bypass branch protection as routine. If a ruleset blocks a push or merge, stop and ask.
+
+GPU burns run on a host with projectM 3.1.12, an NVIDIA driver, and NVENC. Do not treat a GitHub playlist test as a visual bake proof.

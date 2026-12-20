@@ -7,3 +7,5 @@
 .claude/
 .skills/
 __pycache__/
+site/
+.cache/

@@ -32,14 +32,15 @@ jobs:
             exit 0
           fi
           msg="$(git log -1 --pretty=%s)"
-          if [[ "$msg" == feat:* || "$msg" == feat!:* || "$msg" == *"BREAKING CHANGE"* ]]; then
-            if git describe --tags --abbrev=0 >/dev/null 2>&1; then
-              echo "ship=false" >> "$GITHUB_OUTPUT"
-              echo "Existing tag present; bump versions in a later release commit."
-            else
-              echo "version=0.1.0" >> "$GITHUB_OUTPUT"
-              echo "ship=true" >> "$GITHUB_OUTPUT"
-            fi
+          last="$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)"
+          last="${last#v}"
+          IFS=. read -r major minor patch <<<"$last"
+          if [[ "$msg" == feat!:* || "$msg" == *"BREAKING CHANGE"* ]]; then
+            echo "version=$((major + 1)).0.0" >> "$GITHUB_OUTPUT"
+            echo "ship=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$msg" == feat:* ]]; then
+            echo "version=${major}.$((minor + 1)).0" >> "$GITHUB_OUTPUT"
+            echo "ship=true" >> "$GITHUB_OUTPUT"
           else
             echo "ship=false" >> "$GITHUB_OUTPUT"
           fi
@@ -50,4 +51,8 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "Release v${VERSION} already exists"
+            exit 0
+          fi
           gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes

@@ -1,0 +1,55 @@
+name: Bug report
+description: Something broken or behaving unexpectedly.
+title: "[bug]: "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Include enough info that a maintainer can reproduce the bake or test failure.
+
+        **Security issue?** Do not file it here. See SECURITY.md.
+  - type: input
+    id: version
+    attributes:
+      label: lumibake version or commit
+      placeholder: "0.1.0 or git SHA"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform
+      description: "`uname -a` plus NVIDIA driver version."
+      placeholder: "Linux x86_64, driver 535"
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: Exact commands. Do not attach copyrighted mix audio unless you have the right to share it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Pre-flight
+      options:
+        - label: I searched existing issues and didn't find a duplicate.
+          required: true
+        - label: This is not a security issue (those go via SECURITY.md).
+          required: true
