@@ -38,4 +38,4 @@ Default resting state for this repo is **clean main only**. Before claiming idle
 
 Never bypass branch protection as routine. If a ruleset blocks a push or merge, stop and ask.
 
-GPU burns run on a host with projectM 3.1.12, an NVIDIA driver, and NVENC. Do not treat a GitHub playlist test as a visual bake proof.
+GPU burns run on a host with projectM 4.2, an NVIDIA driver, and NVENC. Do not treat a GitHub playlist test as a visual bake proof.

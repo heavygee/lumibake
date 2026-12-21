@@ -3,11 +3,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 BIN="${ROOT}/build/lumibake"
-PRELOAD="${ROOT}/build/libfakeclock.so"
+PROJECTM4_LIB="${PROJECTM4_ROOT:-/home/heavygee/opt/projectm-4.2}/lib"
 
 if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   if [[ -x "${BIN}" ]]; then
-    export LD_PRELOAD="${PRELOAD}${LD_PRELOAD:+:${LD_PRELOAD}}"
+    export LD_LIBRARY_PATH="${PROJECTM4_LIB}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
     exec "${BIN}" --help
   fi
   echo "usage: lumibake <audio> <out.mp4> [width height] [playlist.txt]"
@@ -19,14 +19,7 @@ if [[ ! -x "${BIN}" ]]; then
   exit 1
 fi
 
-if [[ "${LUMIBAKE_REALTIME:-}" == "1" ]]; then
-  exec "${BIN}" "$@"
+if [[ -d "${PROJECTM4_LIB}" ]]; then
+  export LD_LIBRARY_PATH="${PROJECTM4_LIB}${LD_LIBRARY_PATH:+:${LD_LIBRARY_PATH}}"
 fi
-
-if [[ ! -f "${PRELOAD}" ]]; then
-  echo "lumibake is not built yet. Run: cmake -S ${ROOT} -B ${ROOT}/build && cmake --build ${ROOT}/build" >&2
-  exit 1
-fi
-
-export LD_PRELOAD="${PRELOAD}${LD_PRELOAD:+:${LD_PRELOAD}}"
 exec "${BIN}" "$@"

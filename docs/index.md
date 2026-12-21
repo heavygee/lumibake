@@ -5,7 +5,8 @@ Bake MilkDrop visuals from audio, faster than realtime.
 ```bash
 git clone https://github.com/heavygee/lumibake.git
 cd lumibake
-bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include
+bash scripts/install-projectm42.sh
+bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include -DPROJECTM4_ROOT=/home/heavygee/opt/projectm-4.2
 ./bin/lumibake mix.wav out.mp4 1280 720 playlist.txt
 ```
 

@@ -26,16 +26,34 @@ target_link_libraries(hud_layout PUBLIC playlist)
 add_executable(test_hud_layout tests/test_hud_layout.cpp)
 target_link_libraries(test_hud_layout PRIVATE hud_layout)
 
+add_library(preset_deck STATIC src/preset_deck.cpp)
+target_include_directories(preset_deck PUBLIC src)
+
+add_executable(test_preset_deck tests/test_preset_deck.cpp)
+target_link_libraries(test_preset_deck PRIVATE preset_deck)
+
 enable_testing()
 add_test(NAME playlist COMMAND test_playlist)
 add_test(NAME ffmpeg_exec COMMAND test_ffmpeg_exec)
 add_test(NAME hud_layout COMMAND test_hud_layout)
+add_test(NAME preset_deck COMMAND test_preset_deck)
 
 if(LUMIBAKE_BUILD_BAKER)
   find_package(PkgConfig REQUIRED)
   pkg_check_modules(FREETYPE REQUIRED freetype2)
-  find_path(PROJECTM_INCLUDE_DIR libprojectM/projectM.hpp REQUIRED)
-  find_library(PROJECTM_LIBRARY projectM REQUIRED)
+  set(PROJECTM4_ROOT "" CACHE PATH "projectM 4.2 install prefix")
+  if(NOT PROJECTM4_ROOT AND DEFINED ENV{PROJECTM4_ROOT})
+    set(PROJECTM4_ROOT "$ENV{PROJECTM4_ROOT}")
+  endif()
+  if(NOT PROJECTM4_ROOT AND EXISTS "/home/heavygee/opt/projectm-4.2/include/projectM-4/projectM.h")
+    set(PROJECTM4_ROOT "/home/heavygee/opt/projectm-4.2")
+  endif()
+  find_path(PROJECTM_INCLUDE_DIR projectM-4/projectM.h
+    HINTS ${PROJECTM4_ROOT}/include /usr/local/include /usr/include
+    REQUIRED)
+  find_library(PROJECTM_LIBRARY projectM-4
+    HINTS ${PROJECTM4_ROOT}/lib /usr/local/lib /usr/lib
+    REQUIRED)
   find_library(EGL_LIBRARY EGL REQUIRED)
   find_library(GL_LIBRARY GL REQUIRED)
   find_library(FREETYPE_LIBRARY freetype REQUIRED)
@@ -50,15 +68,11 @@ if(LUMIBAKE_BUILD_BAKER)
     message(FATAL_ERROR "Set NVENC_INCLUDE_DIR to nv-codec-headers n13.0.19.0 include/")
   endif()
 
-  add_library(fakeclock SHARED src/fakeclock.c)
-  target_link_libraries(fakeclock PRIVATE dl)
-  set_target_properties(fakeclock PROPERTIES POSITION_INDEPENDENT_CODE ON)
-
   add_executable(lumibake
     src/pm_nvenc_gl.cpp
     src/pm_hud.cpp
   )
-  target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout)
+  target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout preset_deck)
   target_include_directories(lumibake PRIVATE
     src
     ${PROJECTM_INCLUDE_DIR}
@@ -73,4 +87,9 @@ if(LUMIBAKE_BUILD_BAKER)
     ${FREETYPE_LIBRARY}
     dl
   )
+  if(PROJECTM4_ROOT)
+    set_target_properties(lumibake PROPERTIES
+      BUILD_RPATH "${PROJECTM4_ROOT}/lib"
+      INSTALL_RPATH "${PROJECTM4_ROOT}/lib")
+  endif()
 endif()

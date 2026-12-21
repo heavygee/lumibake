@@ -3,10 +3,11 @@
 #include <EGL/eglext.h>
 #include <GL/gl.h>
 #include <ffnvcodec/nvEncodeAPI.h>
-#include <libprojectM/projectM.hpp>
+#include <projectM-4/projectM.h>
 #include "ffmpeg_exec.h"
 #include "pm_hud.h"
 #include "playlist.h"
+#include "preset_deck.h"
 
 #include <dlfcn.h>
 #include <sys/syscall.h>
@@ -19,7 +20,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
-#include <numeric>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -35,9 +35,6 @@ static void die(const std::string &msg) {
     std::cerr << msg << "\n";
     std::exit(1);
 }
-
-using FakeEnable = void (*)(int);
-using FakeSet = void (*)(double);
 
 struct EglCtx {
     EGLDisplay dpy{};
@@ -63,12 +60,23 @@ static EglCtx makeEgl(int w, int h) {
     e.surf = eglCreatePbufferSurface(e.dpy, cfg, pbAttr);
     if (e.surf == EGL_NO_SURFACE) die("eglCreatePbufferSurface failed");
     if (!eglBindAPI(EGL_OPENGL_API)) die("eglBindAPI failed");
-    const EGLint ctxAttr[] = {EGL_NONE};
-    e.ctx = eglCreateContext(e.dpy, cfg, EGL_NO_CONTEXT, ctxAttr);
-    if (e.ctx == EGL_NO_CONTEXT) die("eglCreateContext failed");
+    const EGLint ctxCompat[] = {
+        EGL_CONTEXT_MAJOR_VERSION, 3,
+        EGL_CONTEXT_MINOR_VERSION, 3,
+        EGL_CONTEXT_OPENGL_PROFILE_MASK, EGL_CONTEXT_OPENGL_COMPATIBILITY_PROFILE_BIT,
+        EGL_NONE};
+    e.ctx = eglCreateContext(e.dpy, cfg, EGL_NO_CONTEXT, ctxCompat);
+    if (e.ctx == EGL_NO_CONTEXT) die("eglCreateContext failed; OpenGL 3.3 compatibility is required for the HUD");
     if (!eglMakeCurrent(e.dpy, e.surf, e.surf, e.ctx)) die("eglMakeCurrent failed");
     std::cerr << "GL_RENDERER=" << glGetString(GL_RENDERER) << "\n";
+    std::cerr << "GL_VERSION=" << glGetString(GL_VERSION) << "\n";
     return e;
+}
+
+static void *pmLoadProc(const char *name, void *) {
+    void *p = reinterpret_cast<void *>(eglGetProcAddress(name));
+    if (!p) p = dlsym(RTLD_DEFAULT, name);
+    return p;
 }
 
 #ifndef GL_FRAMEBUFFER
@@ -199,10 +207,7 @@ int main(int argc, char **argv) {
 
     const char *realtimeEnv = std::getenv("LUMIBAKE_REALTIME");
     const bool realtime = realtimeEnv && realtimeEnv[0] && std::strcmp(realtimeEnv, "0") != 0;
-    auto *fakeEnable = reinterpret_cast<FakeEnable>(dlsym(RTLD_DEFAULT, "fakeclock_enable"));
-    auto *fakeSet = reinterpret_cast<FakeSet>(dlsym(RTLD_DEFAULT, "fakeclock_set"));
-    if (!realtime && (!fakeEnable || !fakeSet)) die("LD_PRELOAD libfakeclock.so required");
-    std::cerr << "clock=" << (realtime ? "realtime" : "fakeclock") << "\n";
+    std::cerr << "clock=frame_time pace=" << (realtime ? "realtime" : "accelerated") << "\n";
 
     const double tStart = wallNow();
     auto pcm = decodeStereoF32(audioPath);
@@ -213,10 +218,6 @@ int main(int argc, char **argv) {
     auto egl = makeEgl(W, H);
     loadFboFns();
     if (!hudTracks.empty()) hudInit(W, H);
-    if (!realtime) {
-        fakeEnable(1);
-        fakeSet(0.0);
-    }
     const double tEgl = wallNow();
 
     Nv nv = openNvenc();
@@ -310,51 +311,49 @@ int main(int argc, char **argv) {
     const bool doFinish = std::getenv("PM_GLFINISH") != nullptr;
     double tRender = 0, tBlit = 0, tEnc = 0, tDrain = 0;
     int presetDriftFrames = 0;
-    if (!realtime) fakeSet(0.0);
-    projectM::Settings s;
-    s.meshX = 48;
-    s.meshY = 36;
-    s.fps = FPS;
-    s.textureSize = 1024;
-    s.windowWidth = W;
-    s.windowHeight = H;
-    const char *presetDir = std::getenv("LUMIBAKE_PRESET_DIR");
-    const char *dataDir = std::getenv("LUMIBAKE_PROJECTM_DATA");
-    s.presetURL = presetDir ? presetDir : "/usr/share/projectM/presets";
-    s.titleFontURL = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-    s.menuFontURL = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
-    s.datadir = dataDir ? dataDir : "/usr/share/projectM";
-    s.smoothPresetDuration = 3;
-    s.presetDuration = 999;
-    s.shuffleEnabled = false;
-    s.easterEgg = 0.0f;
-    projectM pm(s);
-    pm.projectM_resetGL(W, H);
-    const unsigned playlistSize = pm.getPlaylistSize();
-    if (playlistSize < 1) die("projectM playlist is empty");
-    std::vector<unsigned> presetDeck(playlistSize);
-    std::iota(presetDeck.begin(), presetDeck.end(), 0);
+    int pmMajor = 0, pmMinor = 0, pmPatch = 0;
+    projectm_get_version_components(&pmMajor, &pmMinor, &pmPatch);
+    std::cerr << "projectm_version=" << pmMajor << "." << pmMinor << "." << pmPatch << "\n";
+    if (pmMajor < 4 || (pmMajor == 4 && pmMinor < 2)) die("projectM 4.2 or newer is required");
+
+    projectm_handle pm = projectm_create_with_opengl_load_proc(pmLoadProc, nullptr);
+    if (!pm) die("projectm_create failed; OpenGL context missing?");
+    projectm_set_window_size(pm, static_cast<size_t>(W), static_cast<size_t>(H));
+    projectm_set_fps(pm, FPS);
+    projectm_set_mesh_size(pm, 48, 36);
+    projectm_set_preset_duration(pm, 9999.0);
+    projectm_set_hard_cut_enabled(pm, false);
+
+    const char *presetDirEnv = std::getenv("LUMIBAKE_PRESET_DIR");
+    const std::string presetDir = presetDirEnv ? presetDirEnv : "/usr/share/projectM/presets";
+    const char *texEnv = std::getenv("LUMIBAKE_TEXTURE_DIR");
+    std::vector<const char *> texPaths;
+    texPaths.push_back(presetDir.c_str());
+    if (texEnv && texEnv[0]) texPaths.push_back(texEnv);
+    projectm_set_texture_search_paths(pm, texPaths.data(), texPaths.size());
+
+    std::vector<std::string> presetFiles = listMilkdropPresets(presetDir);
+    if (presetFiles.empty()) die("projectM playlist is empty");
     unsigned seed = std::random_device{}();
     if (const char *seedEnv = std::getenv("PM_SEED")) seed = static_cast<unsigned>(std::strtoul(seedEnv, nullptr, 10));
     std::mt19937 rng(seed);
-    std::shuffle(presetDeck.begin(), presetDeck.end(), rng);
+    std::shuffle(presetFiles.begin(), presetFiles.end(), rng);
     size_t presetCursor = 0;
     const char *lockEnv = std::getenv("LUMIBAKE_PRESET_LOCK");
     const bool presetLock = !(lockEnv && std::strcmp(lockEnv, "0") == 0);
-    unsigned activePreset = 0;
+    std::string activePresetName;
     auto pickPreset = [&](int trackIndex) {
-        unsigned idx = presetDeck[presetCursor % presetDeck.size()];
+        const std::string &path = presetFiles[presetCursor % presetFiles.size()];
         presetCursor += 1;
-        // projectM 3 auto-switches mid-track even with presetDuration=999 unless locked.
-        pm.setPresetLock(false);
-        pm.selectPreset(idx, true);
-        pm.setPresetLock(presetLock);
-        activePreset = idx;
+        projectm_set_preset_locked(pm, false);
+        projectm_load_preset_file(pm, path.c_str(), false);
+        projectm_set_preset_locked(pm, presetLock);
+        activePresetName = presetDisplayName(path);
         std::cerr << "preset track=" << (trackIndex + 1)
-                  << " index=" << idx
-                  << " name=" << pm.getPresetName(idx) << "\n";
+                  << " index=" << (presetCursor - 1)
+                  << " name=" << activePresetName << "\n";
     };
-    std::cerr << "preset_pool=" << playlistSize << " seed=" << seed << " lock=" << presetLock << "\n";
+    std::cerr << "preset_pool=" << presetFiles.size() << " seed=" << seed << " lock=" << presetLock << "\n";
     const double tLoop0 = wallNow();
     pickPreset(0);
     int lastTrack = -1;
@@ -375,10 +374,9 @@ int main(int argc, char **argv) {
                 ts.tv_nsec = static_cast<long>((rem - static_cast<double>(ts.tv_sec)) * 1e9);
                 nanosleep(&ts, nullptr);
             }
-        } else {
-            fakeSet(static_cast<double>(i) / FPS);
         }
         const double tSec = static_cast<double>(i) / FPS;
+        projectm_set_frame_time(pm, tSec);
         int trackIndex = 0;
         if (!hudTracks.empty()) {
             double acc = 0;
@@ -394,15 +392,13 @@ int main(int argc, char **argv) {
         }
         const size_t off = static_cast<size_t>(i * samplesPerFrame * 2);
         std::memcpy(framePcm.data(), pcm.data() + off, framePcm.size() * sizeof(float));
-        pm.pcm()->addPCMfloat_2ch(framePcm.data(), samplesPerFrame);
+        projectm_pcm_add_float(pm, framePcm.data(), static_cast<unsigned int>(samplesPerFrame), PROJECTM_STEREO);
         pBindFramebuffer(GL_FRAMEBUFFER, 0);
         glViewport(0, 0, W, H);
         t0 = wallNow();
-        pm.renderFrame();
-        unsigned shownPreset = activePreset;
-        if (!pm.selectedPresetIndex(shownPreset) || shownPreset != activePreset) presetDriftFrames++;
+        projectm_opengl_render_frame(pm);
         pBindFramebuffer(GL_FRAMEBUFFER, 0);
-        if (!hudTracks.empty()) hudDraw(static_cast<double>(i) / FPS, hudTracks, pm.getPresetName(activePreset));
+        if (!hudTracks.empty()) hudDraw(static_cast<double>(i) / FPS, hudTracks, activePresetName);
         tRender += wallNow() - t0;
 
         t0 = wallNow();
@@ -443,6 +439,7 @@ int main(int argc, char **argv) {
               << " render=" << tRender << " blit=" << tBlit << " encode=" << tEnc
               << " drain=" << tDrain << " loop=" << (tLoop1 - tLoop0) << "\n";
     std::cerr << "preset_drift_frames=" << presetDriftFrames << "\n";
+    std::cerr << "last_frame_time=" << projectm_get_last_frame_time(pm) << "\n";
 
     NV_ENC_PIC_PARAMS eos{};
     eos.version = NV_ENC_PIC_PARAMS_VER;
@@ -465,6 +462,7 @@ int main(int argc, char **argv) {
     }
     nv.api.nvEncDestroyEncoder(nv.enc);
     if (!hudTracks.empty()) hudShutdown();
+    projectm_destroy(pm);
     eglMakeCurrent(egl.dpy, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
     eglDestroyContext(egl.dpy, egl.ctx);
     eglDestroySurface(egl.dpy, egl.surf);
