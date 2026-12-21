@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Expand the baker-service page into a catastrophe rebuild procedure for the LAN baker.
 - Add a LAN baker service on port 8766 with GitHub-driven host updates. OOS-WIN10 compiles; Teemo receives that runtime.
 - Add a Windows HUD baker that uses WGL and ffmpeg `h264_nvenc` with the same playlist contract, including optional track art.
 - Keep the incoming artist above the title during the up-next handoff so the two lines do not cross.

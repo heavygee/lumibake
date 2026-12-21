@@ -8,7 +8,7 @@ Audio in, baked MilkDrop visuals out. lumibake renders projectM presets on an NV
 
 The name is the job: bake the light from the track, faster than realtime.
 
-Estate hosts can run the same baker as a LAN service. See [docs/baker-service.md](docs/baker-service.md).
+A GPU host can run the same baker as a LAN service. Rebuild after a wipe from [docs/baker-service.md](docs/baker-service.md).
 
 Contributing · [Security](SECURITY.md) · [Support](SUPPORT.md) · [Docs](https://heavygee.github.io/lumibake/) · [Changelog](CHANGELOG.md)
 
