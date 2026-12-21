@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Cap 720p NVENC at 3.5 Mbps VBR with a 5 Mbps maxrate so VRChat pastes stay small.
 - Ignore proof-asset tags when the release workflow picks the previous version.
 - Drive the baker with projectM 4.2 `projectm_set_frame_time` and drop the fake-clock preload.
 - Ease the up-next slide across the cut, and show the current preset as `VIZ: …` at the top left.

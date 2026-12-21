@@ -32,11 +32,18 @@ target_include_directories(preset_deck PUBLIC src)
 add_executable(test_preset_deck tests/test_preset_deck.cpp)
 target_link_libraries(test_preset_deck PRIVATE preset_deck)
 
+add_library(encode_settings STATIC src/encode_settings.cpp)
+target_include_directories(encode_settings PUBLIC src)
+
+add_executable(test_encode_settings tests/test_encode_settings.cpp)
+target_link_libraries(test_encode_settings PRIVATE encode_settings)
+
 enable_testing()
 add_test(NAME playlist COMMAND test_playlist)
 add_test(NAME ffmpeg_exec COMMAND test_ffmpeg_exec)
 add_test(NAME hud_layout COMMAND test_hud_layout)
 add_test(NAME preset_deck COMMAND test_preset_deck)
+add_test(NAME encode_settings COMMAND test_encode_settings)
 
 if(LUMIBAKE_BUILD_BAKER)
   find_package(PkgConfig REQUIRED)
@@ -72,7 +79,7 @@ if(LUMIBAKE_BUILD_BAKER)
     src/pm_nvenc_gl.cpp
     src/pm_hud.cpp
   )
-  target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout preset_deck)
+  target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout preset_deck encode_settings)
   target_include_directories(lumibake PRIVATE
     src
     ${PROJECTM_INCLUDE_DIR}

@@ -3,6 +3,8 @@
 | Limit | Value |
 | --- | --- |
 | Output | 1280x720 H.264 + AAC MP4 by default |
+| Video encode | NVENC VBR 3.5 Mbps, maxrate 5 Mbps, preset P5, high-quality tune |
+| Bitrate override | `LUMIBAKE_VIDEO_BITRATE` in kilobits per second, 500 to 20000 |
 | Frame rate | 30 fps |
 | Audio feed | 44100 Hz stereo, 1470 samples per frame |
 | projectM | 4.2 C API, `projectm_set_frame_time` |
