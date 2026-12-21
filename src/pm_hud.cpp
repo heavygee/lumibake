@@ -407,7 +407,6 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks, const std::string
         const float artistY = static_cast<float>(gH) - 92.0f;
         const float titleY = static_cast<float>(gH) - 56.0f;
         const float albumY = static_cast<float>(gH) - 30.0f;
-        const float upArtistY = static_cast<float>(gH) - 30.0f;
         const float coverBottom = static_cast<float>(gH) - 22.0f;
         const bool hasArt = !cur.art.empty() && artTexture(cur.art).tex;
         const float artShift = hasArt ? (kArtPx + kArtGap) : 0.0f;
@@ -417,10 +416,11 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks, const std::string
         const float blockX = blockFrom + (leftX - blockFrom) * u;
         const float titleX = blockX + artShift;
         const float artistX = blockX + artShift;
-        const float artistDrawY = upArtistY + (artistY - upArtistY) * u;
+        // Keep now-playing stack for the whole slide. Lerping artist from the
+        // up-next album line up to artistY crosses the title baseline.
         const float incomingA = 0.90f + 0.10f * u;
         drawArtSquare(cur.art, blockX, coverBottom, kArtPx, incomingA);
-        drawTextScaled(gArtist, artistX, artistDrawY, 1.0f, cur.artist, 0.961f, 0.843f, 0.431f, incomingA);
+        drawTextScaled(gArtist, artistX, artistY, 1.0f, cur.artist, 0.961f, 0.843f, 0.431f, incomingA);
         drawTextScaled(gTitle, titleX, titleY, 1.0f, cur.title, 1, 1, 1, incomingA);
         if (!cur.album.empty() && u > 0.55f) {
             const float albumFade = (u - 0.55f) / 0.45f;
