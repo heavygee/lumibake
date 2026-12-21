@@ -247,7 +247,7 @@ void hudInit(int width, int height) {
     gTiny = makeSize(gBold, 22);
 }
 
-void hudDraw(double tSec, const std::vector<HudTrack> &tracks) {
+void hudDraw(double tSec, const std::vector<HudTrack> &tracks, const std::string &vizName) {
     if (tracks.empty()) return;
     const HudLayout lay = hudLayout(tSec, tracks);
     if (lay.count <= 0) return;
@@ -281,18 +281,38 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks) {
     const int slotW = textWidth(gTiny, lay.slot);
     drawTextScaled(gTiny, ringCx - slotW * 0.5f, ringCy + 7.0f, 0.82f, lay.slot, 1, 1, 1, 0.92f);
 
+    const std::string viz = hudVizLabel(vizName);
+    if (!viz.empty()) {
+        drawTextScaled(gAlbum, 48.0f, 28.0f, 0.78f, viz, 1, 1, 1, 0.78f);
+    }
+
     const float leftX = 48.0f;
     if (lay.handoff > 0.0f && lay.idx > 0) {
         HudTrack prev;
         prev.artist = lay.prevArtist;
         prev.title = lay.prevTitle;
         prev.album = lay.prevAlbum;
-        const float exitX = leftX - lay.handoff * (static_cast<float>(gW) * 0.55f);
-        drawNowPlaying(prev, exitX, 0.40f, 0.90f * (1.0f - lay.handoff * 0.35f));
-        const float enterX = leftX + lay.handoff * (static_cast<float>(gW) * 0.70f);
-        drawNowPlaying(cur, enterX, 1.0f, 1.0f);
+        const float u = 1.0f - lay.handoff;
+        const float exitX = leftX - u * (static_cast<float>(gW) * 0.42f);
+        drawNowPlaying(prev, exitX, 0.40f, 0.90f * (1.0f - u));
+        const float right = static_cast<float>(gW) - 48.0f;
+        const float artistY = static_cast<float>(gH) - 92.0f;
+        const float titleY = static_cast<float>(gH) - 56.0f;
+        const float albumY = static_cast<float>(gH) - 30.0f;
+        const float upArtistY = static_cast<float>(gH) - 30.0f;
+        const float titleFrom = right - static_cast<float>(textWidthScaled(gTitle, cur.title, 1.0f));
+        const float artistFrom = right - static_cast<float>(textWidthScaled(gArtist, cur.artist, 1.0f));
+        const float titleX = titleFrom + (leftX - titleFrom) * u;
+        const float artistX = artistFrom + (leftX - artistFrom) * u;
+        const float artistDrawY = upArtistY + (artistY - upArtistY) * u;
+        const float incomingA = 0.90f + 0.10f * u;
+        drawTextScaled(gArtist, artistX, artistDrawY, 1.0f, cur.artist, 0.961f, 0.843f, 0.431f, incomingA);
+        drawTextScaled(gTitle, titleX, titleY, 1.0f, cur.title, 1, 1, 1, incomingA);
+        if (!cur.album.empty() && u > 0.55f) {
+            const float albumFade = (u - 0.55f) / 0.45f;
+            drawTextScaled(gAlbum, leftX, albumY, 1.0f, cur.album, 1, 1, 1, 0.85f * albumFade);
+        }
         if (lay.upNextLabelOpacity > 0.01f) {
-            const float right = static_cast<float>(gW) - 48.0f;
             const std::string label = "UP NEXT";
             drawTextScaled(gTiny, right - textWidthScaled(gTiny, label, 0.72f),
                            static_cast<float>(gH) - 96.0f, 0.72f, label, 0.961f, 0.843f, 0.431f, lay.upNextLabelOpacity);

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ease the up-next slide across the cut, and show the current preset as `VIZ: …` at the top left.
 - Ease up-next in, fade the track clock out as it arrives, and fade the UP NEXT label across the cut.
 - Draw mix progress as a top-right ring with `n/N`, keep a 2px track bar, and choreograph the lower third with up-next handoff and opacity fades.
 - Upload HUD glyphs as RGBA and unbind the projectM VAO so NVIDIA keeps readable lower thirds.
