@@ -1,4 +1,5 @@
 #include "pm_hud.h"
+#include "hud_layout.h"
 #include "playlist.h"
 
 #include <EGL/egl.h>
@@ -159,6 +160,22 @@ static void drawText(FontSize &fs, float x, float y, const std::string &text, fl
     glDisable(GL_TEXTURE_2D);
 }
 
+static void drawTextScaled(FontSize &fs, float x, float y, float scale, const std::string &text,
+                           float r, float g, float b, float a) {
+    if (text.empty() || a <= 0.01f || scale <= 0.01f) return;
+    glMatrixMode(GL_MODELVIEW);
+    glPushMatrix();
+    glTranslatef(x, y, 0);
+    glScalef(scale, scale, 1);
+    drawText(fs, 1.6f, 1.6f, text, 0, 0, 0, a * 0.45f);
+    drawText(fs, 0, 0, text, r, g, b, a);
+    glPopMatrix();
+}
+
+static int textWidthScaled(FontSize &fs, const std::string &text, float scale) {
+    return static_cast<int>(std::lround(textWidth(fs, text) * scale));
+}
+
 static void rect(float x, float y, float w, float h, float r, float g, float b, float a) {
     glDisable(GL_TEXTURE_2D);
     glEnable(GL_BLEND);
@@ -180,6 +197,43 @@ static std::string mmss(double sec) {
     return buf;
 }
 
+static void drawRing(float cx, float cy, float rOuter, float rInner, float frac, float a) {
+    const int segs = 72;
+    const float start = -1.5707963f;
+    glDisable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    auto annulus = [&](float from, float to, float r, float g, float b, float alpha) {
+        glColor4f(r, g, b, alpha);
+        glBegin(GL_TRIANGLE_STRIP);
+        for (int i = 0; i <= segs; ++i) {
+            float t = from + (to - from) * (static_cast<float>(i) / segs);
+            float c = std::cos(t);
+            float s = std::sin(t);
+            glVertex2f(cx + rOuter * c, cy + rOuter * s);
+            glVertex2f(cx + rInner * c, cy + rInner * s);
+        }
+        glEnd();
+    };
+
+    annulus(0, 6.2831853f, 1, 1, 1, 0.22f * a);
+    if (frac > 0.001f) {
+        annulus(start, start + 6.2831853f * std::min(1.0f, frac), 0.961f, 0.843f, 0.431f, 0.95f * a);
+    }
+}
+
+static void drawNowPlaying(const HudTrack &cur, float x, float scale, float opacity) {
+    const float artistY = static_cast<float>(gH) - 92.0f;
+    const float titleY = static_cast<float>(gH) - 56.0f;
+    const float albumY = static_cast<float>(gH) - 30.0f;
+    drawTextScaled(gArtist, x, artistY, scale, cur.artist, 0.961f, 0.843f, 0.431f, opacity);
+    drawTextScaled(gTitle, x, titleY, scale, cur.title, 1, 1, 1, opacity);
+    if (!cur.album.empty()) {
+        drawTextScaled(gAlbum, x, albumY, scale, cur.album, 1, 1, 1, opacity * 0.85f);
+    }
+}
+
 void hudInit(int width, int height) {
     gW = width;
     gH = height;
@@ -195,18 +249,9 @@ void hudInit(int width, int height) {
 
 void hudDraw(double tSec, const std::vector<HudTrack> &tracks) {
     if (tracks.empty()) return;
-    double mixDur = 0;
-    for (const auto &t : tracks) mixDur += t.duration;
-    int idx = 0;
-    double acc = 0;
-    for (size_t i = 0; i < tracks.size(); ++i) {
-        if (tSec < acc + tracks[i].duration || i + 1 == tracks.size()) { idx = static_cast<int>(i); break; }
-        acc += tracks[i].duration;
-    }
-    const HudTrack &cur = tracks[static_cast<size_t>(idx)];
-    double trackT = std::max(0.0, tSec - acc);
-    double trackFrac = cur.duration > 0 ? std::min(1.0, trackT / cur.duration) : 0;
-    double mixFrac = mixDur > 0 ? std::min(1.0, tSec / mixDur) : 0;
+    const HudLayout lay = hudLayout(tSec, tracks);
+    if (lay.count <= 0) return;
+    const HudTrack &cur = tracks[static_cast<size_t>(lay.idx)];
 
     resetFixedFunction();
     glViewport(0, 0, gW, gH);
@@ -220,21 +265,51 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks) {
     glDisable(GL_DEPTH_TEST);
 
     const float barX = 48, barW = static_cast<float>(gW - 96);
-    rect(0, 0, gW, 56, 0, 0, 0, 0.45f);
-    rect(0, gH - 168, gW, 168, 0, 0, 0, 0.50f);
-    rect(barX, 22, barW, 10, 1, 1, 1, 0.25f);
-    rect(barX, 22, barW * static_cast<float>(mixFrac), 10, 0.961f, 0.843f, 0.431f, 1);
-    rect(barX, gH - 36, barW, 12, 1, 1, 1, 0.25f);
-    rect(barX, gH - 36, barW * static_cast<float>(trackFrac), 12, 1, 1, 1, 1);
+    const float scrimA = 0.18f + 0.22f * lay.nowOpacity;
+    rect(0, static_cast<float>(gH) - 118.0f, static_cast<float>(gW), 118.0f, 0, 0, 0, scrimA);
 
-    drawText(gSmall, barX, 50, "MIX  " + mmss(tSec) + " / " + mmss(mixDur), 1, 1, 1, 1);
-    std::string slot = "TRACK " + std::to_string(idx + 1) + " / " + std::to_string(tracks.size());
-    drawText(gTiny, gW - 48 - textWidth(gTiny, slot), 50, slot, 1, 1, 1, 1);
-    drawText(gArtist, barX, gH - 122, cur.artist, 0.961f, 0.843f, 0.431f, 1);
-    drawText(gTitle, barX, gH - 80, cur.title, 1, 1, 1, 1);
-    if (!cur.album.empty()) drawText(gAlbum, barX, gH - 52, cur.album, 1, 1, 1, 0.85f);
-    std::string clock = mmss(trackT) + " / " + mmss(cur.duration);
-    drawText(gSmall, gW - 48 - textWidth(gSmall, clock), gH - 52, clock, 1, 1, 1, 1);
+    if (lay.showTrackBar) {
+        const float barH = lay.trackBarPx;
+        const float barY = static_cast<float>(gH) - 10.0f;
+        rect(barX, barY, barW, barH, 1, 1, 1, 0.22f);
+        rect(barX, barY, barW * static_cast<float>(lay.trackFrac), barH, 1, 1, 1, 0.85f);
+    }
+
+    const float ringCx = static_cast<float>(gW) - 54.0f;
+    const float ringCy = 52.0f;
+    drawRing(ringCx, ringCy, 28.0f, 22.0f, static_cast<float>(lay.mixFrac), 1.0f);
+    const int slotW = textWidth(gTiny, lay.slot);
+    drawTextScaled(gTiny, ringCx - slotW * 0.5f, ringCy + 7.0f, 0.82f, lay.slot, 1, 1, 1, 0.92f);
+
+    const float leftX = 48.0f;
+    if (lay.handoff > 0.0f && lay.idx > 0) {
+        HudTrack prev;
+        prev.artist = lay.prevArtist;
+        prev.title = lay.prevTitle;
+        prev.album = lay.prevAlbum;
+        const float exitX = leftX - lay.handoff * (static_cast<float>(gW) * 0.55f);
+        drawNowPlaying(prev, exitX, 0.40f, 0.90f * (1.0f - lay.handoff * 0.35f));
+        const float enterX = leftX + lay.handoff * (static_cast<float>(gW) * 0.70f);
+        drawNowPlaying(cur, enterX, 1.0f, 1.0f);
+    } else {
+        drawNowPlaying(cur, leftX, lay.nowScale, lay.nowOpacity);
+        if (!lay.showUpNext) {
+            std::string clock = mmss(lay.trackT) + " / " + mmss(lay.trackDur);
+            drawTextScaled(gSmall, static_cast<float>(gW) - 48.0f - textWidthScaled(gSmall, clock, 0.85f),
+                           static_cast<float>(gH) - 30.0f, 0.85f, clock, 1, 1, 1, lay.nowOpacity);
+        }
+        if (lay.showUpNext) {
+            const float upScale = lay.upNextScale;
+            const float right = static_cast<float>(gW) - 48.0f;
+            const std::string label = "UP NEXT";
+            drawTextScaled(gTiny, right - textWidthScaled(gTiny, label, 0.72f),
+                           static_cast<float>(gH) - 96.0f, 0.72f, label, 0.961f, 0.843f, 0.431f, lay.upNextOpacity);
+            drawTextScaled(gTitle, right - textWidthScaled(gTitle, lay.nextTitle, upScale),
+                           static_cast<float>(gH) - 56.0f, upScale, lay.nextTitle, 1, 1, 1, lay.upNextOpacity);
+            drawTextScaled(gArtist, right - textWidthScaled(gArtist, lay.nextArtist, upScale),
+                           static_cast<float>(gH) - 30.0f, upScale, lay.nextArtist, 0.961f, 0.843f, 0.431f, lay.upNextOpacity);
+        }
+    }
 
     glPopMatrix();
     glMatrixMode(GL_PROJECTION);
