@@ -219,52 +219,6 @@ int main(int argc, char **argv) {
     }
     const double tEgl = wallNow();
 
-    projectM::Settings s;
-    s.meshX = 48;
-    s.meshY = 36;
-    s.fps = FPS;
-    s.textureSize = 1024;
-    s.windowWidth = W;
-    s.windowHeight = H;
-    const char *presetDir = std::getenv("LUMIBAKE_PRESET_DIR");
-    const char *dataDir = std::getenv("LUMIBAKE_PROJECTM_DATA");
-    s.presetURL = presetDir ? presetDir : "/usr/share/projectM/presets";
-    s.titleFontURL = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
-    s.menuFontURL = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
-    s.datadir = dataDir ? dataDir : "/usr/share/projectM";
-    s.smoothPresetDuration = 3;
-    s.presetDuration = 999;
-    s.shuffleEnabled = false;
-    s.easterEgg = 0.0f;
-    projectM pm(s);
-    pm.projectM_resetGL(W, H);
-    const unsigned playlistSize = pm.getPlaylistSize();
-    if (playlistSize < 1) die("projectM playlist is empty");
-    std::vector<unsigned> presetDeck(playlistSize);
-    std::iota(presetDeck.begin(), presetDeck.end(), 0);
-    unsigned seed = std::random_device{}();
-    if (const char *seedEnv = std::getenv("PM_SEED")) seed = static_cast<unsigned>(std::strtoul(seedEnv, nullptr, 10));
-    std::mt19937 rng(seed);
-    std::shuffle(presetDeck.begin(), presetDeck.end(), rng);
-    size_t presetCursor = 0;
-    const char *lockEnv = std::getenv("LUMIBAKE_PRESET_LOCK");
-    const bool presetLock = !(lockEnv && std::strcmp(lockEnv, "0") == 0);
-    unsigned activePreset = 0;
-    auto pickPreset = [&](int trackIndex) {
-        unsigned idx = presetDeck[presetCursor % presetDeck.size()];
-        presetCursor += 1;
-        // projectM 3 auto-switches mid-track even with presetDuration=999 unless locked.
-        pm.setPresetLock(false);
-        pm.selectPreset(idx, true);
-        pm.setPresetLock(presetLock);
-        activePreset = idx;
-        std::cerr << "preset track=" << (trackIndex + 1)
-                  << " index=" << idx
-                  << " name=" << pm.getPresetName(idx) << "\n";
-    };
-    pickPreset(0);
-    std::cerr << "preset_pool=" << playlistSize << " seed=" << seed << " lock=" << presetLock << "\n";
-
     Nv nv = openNvenc();
     NV_ENC_PRESET_CONFIG preset{};
     preset.version = NV_ENC_PRESET_CONFIG_VER;
@@ -356,7 +310,53 @@ int main(int argc, char **argv) {
     const bool doFinish = std::getenv("PM_GLFINISH") != nullptr;
     double tRender = 0, tBlit = 0, tEnc = 0, tDrain = 0;
     int presetDriftFrames = 0;
+    if (!realtime) fakeSet(0.0);
+    projectM::Settings s;
+    s.meshX = 48;
+    s.meshY = 36;
+    s.fps = FPS;
+    s.textureSize = 1024;
+    s.windowWidth = W;
+    s.windowHeight = H;
+    const char *presetDir = std::getenv("LUMIBAKE_PRESET_DIR");
+    const char *dataDir = std::getenv("LUMIBAKE_PROJECTM_DATA");
+    s.presetURL = presetDir ? presetDir : "/usr/share/projectM/presets";
+    s.titleFontURL = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+    s.menuFontURL = "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf";
+    s.datadir = dataDir ? dataDir : "/usr/share/projectM";
+    s.smoothPresetDuration = 3;
+    s.presetDuration = 999;
+    s.shuffleEnabled = false;
+    s.easterEgg = 0.0f;
+    projectM pm(s);
+    pm.projectM_resetGL(W, H);
+    const unsigned playlistSize = pm.getPlaylistSize();
+    if (playlistSize < 1) die("projectM playlist is empty");
+    std::vector<unsigned> presetDeck(playlistSize);
+    std::iota(presetDeck.begin(), presetDeck.end(), 0);
+    unsigned seed = std::random_device{}();
+    if (const char *seedEnv = std::getenv("PM_SEED")) seed = static_cast<unsigned>(std::strtoul(seedEnv, nullptr, 10));
+    std::mt19937 rng(seed);
+    std::shuffle(presetDeck.begin(), presetDeck.end(), rng);
+    size_t presetCursor = 0;
+    const char *lockEnv = std::getenv("LUMIBAKE_PRESET_LOCK");
+    const bool presetLock = !(lockEnv && std::strcmp(lockEnv, "0") == 0);
+    unsigned activePreset = 0;
+    auto pickPreset = [&](int trackIndex) {
+        unsigned idx = presetDeck[presetCursor % presetDeck.size()];
+        presetCursor += 1;
+        // projectM 3 auto-switches mid-track even with presetDuration=999 unless locked.
+        pm.setPresetLock(false);
+        pm.selectPreset(idx, true);
+        pm.setPresetLock(presetLock);
+        activePreset = idx;
+        std::cerr << "preset track=" << (trackIndex + 1)
+                  << " index=" << idx
+                  << " name=" << pm.getPresetName(idx) << "\n";
+    };
+    std::cerr << "preset_pool=" << playlistSize << " seed=" << seed << " lock=" << presetLock << "\n";
     const double tLoop0 = wallNow();
+    pickPreset(0);
     int lastTrack = -1;
     for (int i = 0; i < totalFrames; ++i) {
         Slot &sl = ring[i % RING];

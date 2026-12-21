@@ -4,6 +4,7 @@
 
 - Upload HUD glyphs as RGBA and unbind the projectM VAO so NVIDIA keeps readable lower thirds.
 - Add `LUMIBAKE_REALTIME=1` so a wall-clock twin of an accelerated bake can be compared.
+- Start projectM immediately before the render loop so a realtime twin shares the same clock origin as the accelerated bake.
 - Let the labels workflow check out the repository (`contents: read`).
 - Spawn ffmpeg with argv for decode and mux. User paths no longer go through a shell.
 - Record that the CodeQL command-line-injection alerts closed.
