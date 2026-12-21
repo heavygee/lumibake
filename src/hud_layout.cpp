@@ -14,6 +14,11 @@ static double smooth(double t) {
     return t * t * (3.0 - 2.0 * t);
 }
 
+static double smoother(double t) {
+    t = clamp01(t);
+    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+}
+
 static double lerp(double a, double b, double t) {
     return a + (b - a) * t;
 }
@@ -54,7 +59,7 @@ HudLayout hudLayout(double tSec, const std::vector<HudTrack> &tracks) {
     const double returnLead = 60.0 * scale;
     const double upLead = 30.0 * scale;
     const double smallLead = 10.0 * scale;
-    const double handoffSec = 0.75;
+    const double handoffSec = 1.65;
     const bool last = idx + 1 == out.count;
 
     out.idx = idx;
@@ -68,7 +73,7 @@ HudLayout hudLayout(double tSec, const std::vector<HudTrack> &tracks) {
         out.prevArtist = prev.artist;
         out.prevTitle = prev.title;
         out.prevAlbum = prev.album;
-        if (trackT < handoffSec) out.handoff = static_cast<float>(1.0 - smooth(trackT / handoffSec));
+        if (trackT < handoffSec) out.handoff = static_cast<float>(1.0 - smoother(trackT / handoffSec));
     }
 
     if (!last) {
@@ -123,4 +128,18 @@ HudLayout hudLayout(double tSec, const std::vector<HudTrack> &tracks) {
     }
 
     return out;
+}
+
+std::string hudVizLabel(const std::string &presetName) {
+    if (presetName.empty()) return {};
+    std::string name = presetName;
+    if (name.size() >= 5) {
+        std::string tail = name.substr(name.size() - 5);
+        for (char &c : tail) {
+            if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+        }
+        if (tail == ".milk") name.resize(name.size() - 5);
+    }
+    if (name.empty()) return {};
+    return "VIZ: " + name;
 }

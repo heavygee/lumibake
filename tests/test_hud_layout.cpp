@@ -81,8 +81,25 @@ int main() {
     HudLayout cut = hudLayout(180.0 + 0.20, tracks);
     expect(cut.idx == 1, "second track after the cut");
     expect(cut.slot == "2/3", "ring label advances");
-    expect(cut.handoff > 0.0 && cut.handoff < 1.0, "handoff animation is in flight just after the cut");
-    expect(cut.upNextLabelOpacity > 0.05f && cut.upNextLabelOpacity < 0.90f, "UP NEXT label fades across the cut");
+    expect(cut.handoff > 0.90f, "handoff eases in slowly just after the cut");
+    expect(cut.upNextLabelOpacity > 0.70f, "UP NEXT label is still mostly visible at the start of the slide");
+
+    HudLayout slide = hudLayout(180.0 + 0.40, tracks);
+    expect(slide.handoff > 0.80f, "up-next slide is still near its start at 0.4s");
+    expect(slide.clockOpacity < 0.25f, "clock stays quiet while the title is sliding in");
+
+    HudLayout midSlide = hudLayout(180.0 + 1.00, tracks);
+    expect(midSlide.handoff > 0.15f && midSlide.handoff < 0.85f, "up-next slide is still traveling at 1.0s");
+
+    HudLayout slideDone = hudLayout(180.0 + 1.80, tracks);
+    expect(slideDone.handoff <= 0.0f, "up-next slide has settled by 1.8s");
+    expect(slideDone.clockOpacity > 0.80f, "clock is back once the slide has settled");
+
+    expect(hudVizLabel("Unchained - Goofy Beat Detection.milk") == "VIZ: Unchained - Goofy Beat Detection",
+           "viz label prefixes VIZ: and drops the milk suffix");
+    expect(hudVizLabel("Rovastar & Geiss - Approach (Vectrip Mix)") == "VIZ: Rovastar & Geiss - Approach (Vectrip Mix)",
+           "viz label keeps a name that has no suffix");
+    expect(hudVizLabel("").empty(), "empty preset name draws no viz label");
 
     HudLayout last = hudLayout(360.0 + 40.0, tracks);
     expect(last.idx == 2, "last track");

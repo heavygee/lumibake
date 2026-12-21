@@ -402,7 +402,7 @@ int main(int argc, char **argv) {
         unsigned shownPreset = activePreset;
         if (!pm.selectedPresetIndex(shownPreset) || shownPreset != activePreset) presetDriftFrames++;
         pBindFramebuffer(GL_FRAMEBUFFER, 0);
-        if (!hudTracks.empty()) hudDraw(static_cast<double>(i) / FPS, hudTracks);
+        if (!hudTracks.empty()) hudDraw(static_cast<double>(i) / FPS, hudTracks, pm.getPresetName(activePreset));
         tRender += wallNow() - t0;
 
         t0 = wallNow();

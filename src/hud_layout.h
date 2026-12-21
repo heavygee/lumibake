@@ -34,3 +34,4 @@ struct HudLayout {
 };
 
 HudLayout hudLayout(double tSec, const std::vector<HudTrack> &tracks);
+std::string hudVizLabel(const std::string &presetName);
