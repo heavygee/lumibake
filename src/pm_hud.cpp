@@ -1,4 +1,5 @@
 #include "pm_hud.h"
+#include "hud_art.h"
 #include "hud_layout.h"
 #include "playlist.h"
 
@@ -61,6 +62,16 @@ struct FontSize {
 };
 
 static FontSize gArtist, gTitle, gAlbum, gSmall, gTiny;
+
+struct ArtTex {
+    GLuint tex = 0;
+    int w = 0;
+    int h = 0;
+};
+static std::map<std::string, ArtTex> gArt;
+
+static constexpr float kArtPx = 88.0f;
+static constexpr float kArtGap = 16.0f;
 
 static void loadFace(FT_Face *face, const char *path) {
     if (FT_New_Face(gFt, path, 0, face)) {
@@ -223,14 +234,66 @@ static void drawRing(float cx, float cy, float rOuter, float rInner, float frac,
     }
 }
 
+static ArtTex &artTexture(const std::string &path) {
+    auto it = gArt.find(path);
+    if (it != gArt.end()) return it->second;
+    ArtTex tex;
+    HudArtImage img;
+    if (!path.empty() && hudDecodeArt(path.c_str(), 256, &img) && img.w > 0 && img.h > 0) {
+        glGenTextures(1, &tex.tex);
+        glBindTexture(GL_TEXTURE_2D, tex.tex);
+        glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, img.w, img.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, img.rgba.data());
+        tex.w = img.w;
+        tex.h = img.h;
+    }
+    gArt.emplace(path, tex);
+    return gArt[path];
+}
+
+static bool drawArtSquare(const std::string &path, float x, float yBottom, float size, float opacity) {
+    if (path.empty() || opacity <= 0.01f || size <= 1.0f) return false;
+    ArtTex &art = artTexture(path);
+    if (!art.tex) return false;
+    const float yTop = yBottom - size;
+    glEnable(GL_TEXTURE_2D);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glColor4f(1, 1, 1, opacity);
+    glBindTexture(GL_TEXTURE_2D, art.tex);
+    glBegin(GL_QUADS);
+    glTexCoord2f(0, 0); glVertex2f(x, yTop);
+    glTexCoord2f(1, 0); glVertex2f(x + size, yTop);
+    glTexCoord2f(1, 1); glVertex2f(x + size, yBottom);
+    glTexCoord2f(0, 1); glVertex2f(x, yBottom);
+    glEnd();
+    glDisable(GL_TEXTURE_2D);
+    return true;
+}
+
+static float artSize(float scale) {
+    return kArtPx * scale;
+}
+
+static float textOrigin(float x, float scale, bool hasArt) {
+    return hasArt ? x + (kArtPx + kArtGap) * scale : x;
+}
+
 static void drawNowPlaying(const HudTrack &cur, float x, float scale, float opacity) {
     const float artistY = static_cast<float>(gH) - 92.0f;
     const float titleY = static_cast<float>(gH) - 56.0f;
     const float albumY = static_cast<float>(gH) - 30.0f;
-    drawTextScaled(gArtist, x, artistY, scale, cur.artist, 0.961f, 0.843f, 0.431f, opacity);
-    drawTextScaled(gTitle, x, titleY, scale, cur.title, 1, 1, 1, opacity);
+    const float coverBottom = static_cast<float>(gH) - 22.0f;
+    const bool hasArt = drawArtSquare(cur.art, x, coverBottom, artSize(scale), opacity);
+    const float tx = textOrigin(x, scale, hasArt);
+    drawTextScaled(gArtist, tx, artistY, scale, cur.artist, 0.961f, 0.843f, 0.431f, opacity);
+    drawTextScaled(gTitle, tx, titleY, scale, cur.title, 1, 1, 1, opacity);
     if (!cur.album.empty()) {
-        drawTextScaled(gAlbum, x, albumY, scale, cur.album, 1, 1, 1, opacity * 0.85f);
+        drawTextScaled(gAlbum, tx, albumY, scale, cur.album, 1, 1, 1, opacity * 0.85f);
     }
 }
 
@@ -292,6 +355,7 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks, const std::string
         prev.artist = lay.prevArtist;
         prev.title = lay.prevTitle;
         prev.album = lay.prevAlbum;
+        prev.art = tracks[static_cast<size_t>(lay.idx - 1)].art;
         const float u = 1.0f - lay.handoff;
         const float exitX = leftX - u * (static_cast<float>(gW) * 0.42f);
         drawNowPlaying(prev, exitX, 0.40f, 0.90f * (1.0f - u));
@@ -300,17 +364,23 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks, const std::string
         const float titleY = static_cast<float>(gH) - 56.0f;
         const float albumY = static_cast<float>(gH) - 30.0f;
         const float upArtistY = static_cast<float>(gH) - 30.0f;
+        const float coverBottom = static_cast<float>(gH) - 22.0f;
+        const bool hasArt = !cur.art.empty() && artTexture(cur.art).tex;
+        const float artShift = hasArt ? (kArtPx + kArtGap) : 0.0f;
         const float titleFrom = right - static_cast<float>(textWidthScaled(gTitle, cur.title, 1.0f));
         const float artistFrom = right - static_cast<float>(textWidthScaled(gArtist, cur.artist, 1.0f));
-        const float titleX = titleFrom + (leftX - titleFrom) * u;
-        const float artistX = artistFrom + (leftX - artistFrom) * u;
+        const float blockFrom = std::min(titleFrom, artistFrom) - artShift;
+        const float blockX = blockFrom + (leftX - blockFrom) * u;
+        const float titleX = blockX + artShift;
+        const float artistX = blockX + artShift;
         const float artistDrawY = upArtistY + (artistY - upArtistY) * u;
         const float incomingA = 0.90f + 0.10f * u;
+        drawArtSquare(cur.art, blockX, coverBottom, kArtPx, incomingA);
         drawTextScaled(gArtist, artistX, artistDrawY, 1.0f, cur.artist, 0.961f, 0.843f, 0.431f, incomingA);
         drawTextScaled(gTitle, titleX, titleY, 1.0f, cur.title, 1, 1, 1, incomingA);
         if (!cur.album.empty() && u > 0.55f) {
             const float albumFade = (u - 0.55f) / 0.45f;
-            drawTextScaled(gAlbum, leftX, albumY, 1.0f, cur.album, 1, 1, 1, 0.85f * albumFade);
+            drawTextScaled(gAlbum, leftX + artShift, albumY, 1.0f, cur.album, 1, 1, 1, 0.85f * albumFade);
         }
         if (lay.upNextLabelOpacity > 0.01f) {
             const std::string label = "UP NEXT";
@@ -330,10 +400,19 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks, const std::string
             const std::string label = "UP NEXT";
             drawTextScaled(gTiny, right - textWidthScaled(gTiny, label, 0.72f),
                            static_cast<float>(gH) - 96.0f, 0.72f, label, 0.961f, 0.843f, 0.431f, lay.upNextLabelOpacity);
-            drawTextScaled(gTitle, right - textWidthScaled(gTitle, lay.nextTitle, upScale),
-                           static_cast<float>(gH) - 56.0f, upScale, lay.nextTitle, 1, 1, 1, lay.upNextOpacity);
-            drawTextScaled(gArtist, right - textWidthScaled(gArtist, lay.nextArtist, upScale),
-                           static_cast<float>(gH) - 30.0f, upScale, lay.nextArtist, 0.961f, 0.843f, 0.431f, lay.upNextOpacity);
+            const std::string &nextArt = tracks[static_cast<size_t>(lay.idx + 1)].art;
+            const float nextArtSize = artSize(upScale);
+            const bool nextHasArt = !nextArt.empty() && artTexture(nextArt).tex;
+            const float nextShift = nextHasArt ? (nextArtSize + kArtGap * upScale) : 0.0f;
+            const float titleW = static_cast<float>(textWidthScaled(gTitle, lay.nextTitle, upScale));
+            const float artistW = static_cast<float>(textWidthScaled(gArtist, lay.nextArtist, upScale));
+            const float textRight = right;
+            const float blockLeft = textRight - std::max(titleW, artistW) - nextShift;
+            drawArtSquare(nextArt, blockLeft, static_cast<float>(gH) - 22.0f, nextArtSize, lay.upNextOpacity);
+            drawTextScaled(gTitle, textRight - titleW, static_cast<float>(gH) - 56.0f, upScale, lay.nextTitle, 1, 1,
+                           1, lay.upNextOpacity);
+            drawTextScaled(gArtist, textRight - artistW, static_cast<float>(gH) - 30.0f, upScale, lay.nextArtist,
+                           0.961f, 0.843f, 0.431f, lay.upNextOpacity);
         }
     }
 
@@ -349,6 +428,8 @@ void hudShutdown() {
         fs.glyphs.clear();
     };
     wipe(gArtist); wipe(gTitle); wipe(gAlbum); wipe(gSmall); wipe(gTiny);
+    for (auto &kv : gArt) if (kv.second.tex) glDeleteTextures(1, &kv.second.tex);
+    gArt.clear();
     if (gBold) FT_Done_Face(gBold);
     if (gReg) FT_Done_Face(gReg);
     if (gFt) FT_Done_FreeType(gFt);

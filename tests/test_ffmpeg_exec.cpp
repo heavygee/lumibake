@@ -88,6 +88,7 @@ int main() {
 
     expectNoShellCalls(std::string(LUMIBAKE_SOURCE_DIR) + "/src/pm_nvenc_gl.cpp");
     expectNoShellCalls(std::string(LUMIBAKE_SOURCE_DIR) + "/src/ffmpeg_exec.cpp");
+    expectNoShellCalls(std::string(LUMIBAKE_SOURCE_DIR) + "/src/hud_art.cpp");
     std::string baker = readFile(std::string(LUMIBAKE_SOURCE_DIR) + "/src/pm_nvenc_gl.cpp");
     expect(baker.find("ffmpegSpawnRead") != std::string::npos, "baker decodes through argv spawn");
     expect(baker.find("ffmpegRunArgv") != std::string::npos, "baker muxes through argv spawn");

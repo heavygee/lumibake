@@ -48,11 +48,11 @@ The baker needs the host NVIDIA driver, projectM presets, and NVENC.
 ./bin/lumibake mix.wav out.mp4 1280 720 playlist.txt
 ```
 
-Playlist lines are `artist|title|album|duration`. `PM_SEED` pins the preset deck. `LUMIBAKE_PRESET_DIR` overrides `/usr/share/projectM/presets`. Each track's preset is locked; `LUMIBAKE_PRESET_LOCK=0` lets projectM switch on its own.
+Playlist lines are `artist|title|album|duration` plus an optional fifth column with a JPEG or PNG path. Relative art paths resolve against the playlist directory. `PM_SEED` pins the preset deck. `LUMIBAKE_PRESET_DIR` overrides `/usr/share/projectM/presets`. Each track's preset is locked; `LUMIBAKE_PRESET_LOCK=0` lets projectM switch on its own.
 
 The 720p H.264 track uses NVENC VBR at 3.5 Mbps, maxrate 5 Mbps, P5, and high-quality tune. That is the VRChat video budget. Override the target with `LUMIBAKE_VIDEO_BITRATE` in kilobits per second (500-6000).
 
-When a playlist is present, the HUD puts mix progress in a top-right ring with `n/N`, draws a 2px bar for the current track, names the locked preset at the top left as `VIZ: …`, and runs the lower third through changeover size, mid-song fade, and a 30s up-next handoff.
+When a playlist is present, the HUD puts mix progress in a top-right ring with `n/N`, draws a 2px bar for the current track, names the locked preset at the top left as `VIZ: …`, and runs the lower third through changeover size, mid-song fade, and a 30s up-next handoff. Track art, when the fifth playlist column names a cover, sits beside the names and uses the same opacity, scale, and x motion.
 
 `LUMIBAKE_REALTIME=1` paces the same baker to the wall clock. Both paths set `projectm_set_frame_time` from the video frame index. Use the twin to compare beat matching against the accelerated bake.
 

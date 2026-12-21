@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <fstream>
 #include <string>
 #include <vector>
@@ -30,6 +31,24 @@ int main() {
     expect(tracks[0].title == "Ping Pong", "first title");
     expect(tracks[1].album == "Dots and Loops", "second album");
     expect(std::fabs(tracks[0].duration - 134.4) < 1e-6, "first duration");
+    expect(tracks[0].art.empty(), "four-column lines have no art path");
+
+    const char *artList = "/tmp/lumibake-playlist-art/playlist.txt";
+    {
+        std::system("mkdir -p /tmp/lumibake-playlist-art");
+        std::ofstream out(artList);
+        out << "Enigma|Sadeness|MCMXC a.D.|240|cover-000.jpg\n";
+        out << "Enigma|Mea Culpa|MCMXC a.D.|300|/tmp/lumibake-abs-cover.png\n";
+        out << "Enigma|Principles|MCMXC a.D.|180|\n";
+    }
+    std::vector<HudTrack> artTracks;
+    expect(hudLoadPlaylist(artList, &artTracks), "art playlist loads");
+    expect(artTracks.size() == 3, "art playlist keeps three tracks");
+    expect(artTracks[0].art == "/tmp/lumibake-playlist-art/cover-000.jpg",
+           "relative art path resolves against the playlist directory");
+    expect(artTracks[1].art == "/tmp/lumibake-abs-cover.png", "absolute art path stays absolute");
+    expect(artTracks[2].art.empty(), "empty fifth column leaves art unset");
+
     std::vector<HudTrack> empty;
     expect(!hudLoadPlaylist("/tmp/lumibake-missing-playlist.txt", &empty), "missing file fails");
     if (failures) {

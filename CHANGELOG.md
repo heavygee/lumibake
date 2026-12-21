@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Draw playlist track art on the HUD with the same fade, scale, and move as the lower-third titles.
 - Cap 720p NVENC at 3.5 Mbps VBR with a 5 Mbps maxrate so VRChat pastes stay small.
 - Ignore proof-asset tags when the release workflow picks the previous version.
 - Drive the baker with projectM 4.2 `projectm_set_frame_time` and drop the fake-clock preload.
