@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ignore proof-asset tags when the release workflow picks the previous version.
 - Drive the baker with projectM 4.2 `projectm_set_frame_time` and drop the fake-clock preload.
 - Ease the up-next slide across the cut, and show the current preset as `VIZ: …` at the top left.
 - Ease up-next in, fade the track clock out as it arrives, and fade the UP NEXT label across the cut.

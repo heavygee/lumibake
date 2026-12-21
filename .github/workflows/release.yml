@@ -32,9 +32,13 @@ jobs:
             exit 0
           fi
           msg="$(git log -1 --pretty=%s)"
-          last="$(git describe --tags --abbrev=0 2>/dev/null || echo v0.0.0)"
+          last="$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' 2>/dev/null || echo v0.0.0)"
           last="${last#v}"
           IFS=. read -r major minor patch <<<"$last"
+          [[ "$major" =~ ^[0-9]+$ && "$minor" =~ ^[0-9]+$ && "$patch" =~ ^[0-9]+$ ]] || {
+            echo "last release tag is not semver: ${last}" >&2
+            exit 1
+          }
           if [[ "$msg" == feat!:* || "$msg" == *"BREAKING CHANGE"* ]]; then
             echo "version=$((major + 1)).0.0" >> "$GITHUB_OUTPUT"
             echo "ship=true" >> "$GITHUB_OUTPUT"
