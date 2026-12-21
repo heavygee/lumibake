@@ -19,9 +19,17 @@ add_executable(test_ffmpeg_exec tests/test_ffmpeg_exec.cpp)
 target_link_libraries(test_ffmpeg_exec PRIVATE ffmpeg_exec)
 target_compile_definitions(test_ffmpeg_exec PRIVATE LUMIBAKE_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+add_library(hud_layout STATIC src/hud_layout.cpp)
+target_include_directories(hud_layout PUBLIC src)
+target_link_libraries(hud_layout PUBLIC playlist)
+
+add_executable(test_hud_layout tests/test_hud_layout.cpp)
+target_link_libraries(test_hud_layout PRIVATE hud_layout)
+
 enable_testing()
 add_test(NAME playlist COMMAND test_playlist)
 add_test(NAME ffmpeg_exec COMMAND test_ffmpeg_exec)
+add_test(NAME hud_layout COMMAND test_hud_layout)
 
 if(LUMIBAKE_BUILD_BAKER)
   find_package(PkgConfig REQUIRED)
@@ -50,7 +58,7 @@ if(LUMIBAKE_BUILD_BAKER)
     src/pm_nvenc_gl.cpp
     src/pm_hud.cpp
   )
-  target_link_libraries(lumibake PRIVATE ffmpeg_exec)
+  target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout)
   target_include_directories(lumibake PRIVATE
     src
     ${PROJECTM_INCLUDE_DIR}

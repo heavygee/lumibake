@@ -25,7 +25,7 @@ Live MilkDrop follows the wall clock. Screen recording that clock drops frames a
 | projectM [#740](https://github.com/projectM-visualizer/projectm/issues/740) / [#817](https://github.com/projectM-visualizer/projectm/pull/817) | `projectm_set_frame_time()`, documented for "encoding a video as fast as projectM can render frames" | Supported offline clock, `@since 4.2.0`. Unreleased as of 2026-12-20; latest release is 4.1.8. |
 | [Butterchurn](https://github.com/jberg/butterchurn) | WebGL MilkDrop, `render({ elapsedTime, audioLevels })` | Supported time override in the browser. No GPU encode path. |
 
-lumibake keeps the Linux projectM 3 path, GPU encode, mix progress HUD, and a new random preset on every track. projectM 3 has no frame-time API, so `libfakeclock.so` intercepts `gettimeofday` and `clock_gettime`. That hack is unofficial. The metronome test below is the evidence that it holds.
+lumibake keeps the Linux projectM 3 path, GPU encode, mix-ring HUD, and a new random preset on every track. projectM 3 has no frame-time API, so `libfakeclock.so` intercepts `gettimeofday` and `clock_gettime`. That hack is unofficial. The metronome test below is the evidence that it holds.
 
 ## Install
 
@@ -48,6 +48,8 @@ The baker needs the host NVIDIA driver, projectM presets, and NVENC.
 ```
 
 Playlist lines are `artist|title|album|duration`. `PM_SEED` pins the preset deck. `LUMIBAKE_PRESET_DIR` overrides `/usr/share/projectM/presets`. Each track's preset is locked; `LUMIBAKE_PRESET_LOCK=0` lets projectM switch on its own. The log line `preset_drift_frames=N` counts frames where projectM showed a preset lumibake did not pick.
+
+When a playlist is present, the HUD puts mix progress in a top-right ring with `n/N`, draws a 2px bar for the current track, and runs the lower third through changeover size, mid-song fade, and a 30s up-next handoff.
 
 `LUMIBAKE_REALTIME=1` paces the same baker to the wall clock and skips `libfakeclock.so`. Use that twin to compare beat matching against the accelerated bake.
 

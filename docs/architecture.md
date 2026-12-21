@@ -10,4 +10,4 @@ lumibake is a host CLI. One process owns the bake.
 
 `libfakeclock.so` is loaded with `LD_PRELOAD`. It intercepts `gettimeofday` and `clock_gettime` so projectM 3 follows bake time instead of the wall clock.
 
-Playlist parsing lives in `src/playlist.cpp`. ffmpeg decode and mux go through `src/ffmpeg_exec.cpp`, which starts the process with argv. CI tests those two pieces without a GPU.
+Playlist parsing lives in `src/playlist.cpp`. HUD choreography lives in `src/hud_layout.cpp` and is tested without a GPU. Drawing lives in `src/pm_hud.cpp`. ffmpeg decode and mux go through `src/ffmpeg_exec.cpp`, which starts the process with argv. CI tests playlist, HUD layout, and ffmpeg spawn without a GPU.
