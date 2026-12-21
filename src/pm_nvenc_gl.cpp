@@ -197,9 +197,12 @@ int main(int argc, char **argv) {
     const int samplesPerFrame = SR / FPS;
     const int RING = 8;
 
+    const char *realtimeEnv = std::getenv("LUMIBAKE_REALTIME");
+    const bool realtime = realtimeEnv && realtimeEnv[0] && std::strcmp(realtimeEnv, "0") != 0;
     auto *fakeEnable = reinterpret_cast<FakeEnable>(dlsym(RTLD_DEFAULT, "fakeclock_enable"));
     auto *fakeSet = reinterpret_cast<FakeSet>(dlsym(RTLD_DEFAULT, "fakeclock_set"));
-    if (!fakeEnable || !fakeSet) die("LD_PRELOAD libfakeclock.so required");
+    if (!realtime && (!fakeEnable || !fakeSet)) die("LD_PRELOAD libfakeclock.so required");
+    std::cerr << "clock=" << (realtime ? "realtime" : "fakeclock") << "\n";
 
     const double tStart = wallNow();
     auto pcm = decodeStereoF32(audioPath);
@@ -210,8 +213,10 @@ int main(int argc, char **argv) {
     auto egl = makeEgl(W, H);
     loadFboFns();
     if (!hudTracks.empty()) hudInit(W, H);
-    fakeEnable(1);
-    fakeSet(0.0);
+    if (!realtime) {
+        fakeEnable(1);
+        fakeSet(0.0);
+    }
     const double tEgl = wallNow();
 
     projectM::Settings s;
@@ -359,7 +364,20 @@ int main(int argc, char **argv) {
         drainSlot(sl);
         tDrain += wallNow() - t0;
 
-        fakeSet(static_cast<double>(i) / FPS);
+        if (realtime) {
+            const double target = tLoop0 + static_cast<double>(i) / FPS;
+            while (true) {
+                const double now = wallNow();
+                if (now >= target) break;
+                const double rem = target - now;
+                timespec ts{};
+                ts.tv_sec = static_cast<time_t>(rem);
+                ts.tv_nsec = static_cast<long>((rem - static_cast<double>(ts.tv_sec)) * 1e9);
+                nanosleep(&ts, nullptr);
+            }
+        } else {
+            fakeSet(static_cast<double>(i) / FPS);
+        }
         const double tSec = static_cast<double>(i) / FPS;
         int trackIndex = 0;
         if (!hudTracks.empty()) {

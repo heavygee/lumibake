@@ -22,11 +22,18 @@
 using UseProgramFn = void (*)(unsigned);
 static UseProgramFn pUseProgram = nullptr;
 
+using BindVertexArrayFn = void (*)(unsigned);
+static BindVertexArrayFn pBindVertexArray = nullptr;
+
 static void resetFixedFunction() {
     if (!pUseProgram) {
         pUseProgram = reinterpret_cast<UseProgramFn>(eglGetProcAddress("glUseProgram"));
     }
+    if (!pBindVertexArray) {
+        pBindVertexArray = reinterpret_cast<BindVertexArrayFn>(eglGetProcAddress("glBindVertexArray"));
+    }
     if (pUseProgram) pUseProgram(0);
+    if (pBindVertexArray) pBindVertexArray(0);
     glBindTexture(GL_TEXTURE_2D, 0);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
@@ -90,7 +97,17 @@ static Glyph &glyph(FontSize &fs, char32_t ch) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_ALPHA, out.w, out.h, 0, GL_ALPHA, GL_UNSIGNED_BYTE, g->bitmap.buffer);
+    // NVIDIA GL drops GL_ALPHA glyph textures; store coverage in alpha of RGBA.
+    std::vector<unsigned char> rgba(static_cast<size_t>(out.w) * static_cast<size_t>(out.h) * 4u, 255);
+    const int pitch = g->bitmap.pitch;
+    for (int row = 0; row < out.h; ++row) {
+        const unsigned char *src = g->bitmap.buffer + row * pitch;
+        for (int col = 0; col < out.w; ++col) {
+            rgba[(static_cast<size_t>(row) * out.w + col) * 4u + 3u] = src[col];
+        }
+    }
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, out.w, out.h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
     fs.glyphs.emplace(ch, out);
     return fs.glyphs[ch];
 }
@@ -125,6 +142,7 @@ static void drawText(FontSize &fs, float x, float y, const std::string &text, fl
     float pen = x;
     for (char32_t ch : utf8(text)) {
         Glyph &glf = glyph(fs, ch);
+        if (glf.w <= 0 || glf.h <= 0 || !glf.tex) { pen += glf.advance; continue; }
         float x0 = pen + glf.left;
         float y0 = y - glf.top;
         float x1 = x0 + glf.w;

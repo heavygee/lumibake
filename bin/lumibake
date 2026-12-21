@@ -14,7 +14,16 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
   exit 0
 fi
 
-if [[ ! -x "${BIN}" || ! -f "${PRELOAD}" ]]; then
+if [[ ! -x "${BIN}" ]]; then
+  echo "lumibake is not built yet. Run: cmake -S ${ROOT} -B ${ROOT}/build && cmake --build ${ROOT}/build" >&2
+  exit 1
+fi
+
+if [[ "${LUMIBAKE_REALTIME:-}" == "1" ]]; then
+  exec "${BIN}" "$@"
+fi
+
+if [[ ! -f "${PRELOAD}" ]]; then
   echo "lumibake is not built yet. Run: cmake -S ${ROOT} -B ${ROOT}/build && cmake --build ${ROOT}/build" >&2
   exit 1
 fi

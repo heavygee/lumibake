@@ -49,13 +49,15 @@ The baker needs the host NVIDIA driver, projectM presets, and NVENC.
 
 Playlist lines are `artist|title|album|duration`. `PM_SEED` pins the preset deck. `LUMIBAKE_PRESET_DIR` overrides `/usr/share/projectM/presets`. Each track's preset is locked; `LUMIBAKE_PRESET_LOCK=0` lets projectM switch on its own. The log line `preset_drift_frames=N` counts frames where projectM showed a preset lumibake did not pick.
 
+`LUMIBAKE_REALTIME=1` paces the same baker to the wall clock and skips `libfakeclock.so`. Use that twin to compare beat matching against the accelerated bake.
+
 Optional PATH link, from the clone:
 
 ```bash
 ln -sf "$PWD/bin/lumibake" "$HOME/.local/bin/lumibake"
 ```
 
-The wrapper sets `LD_PRELOAD` to `build/libfakeclock.so`.
+The wrapper sets `LD_PRELOAD` to `build/libfakeclock.so` unless `LUMIBAKE_REALTIME=1`.
 
 ## Tests
 
