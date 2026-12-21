@@ -23,6 +23,13 @@ bash scripts/owasp-gate.sh
 
 GPU bake is a host burn. CI runs the playlist unit tests, not a visual proof.
 
+On Windows:
+
+```powershell
+powershell -File scripts\build-windows.ps1 -TestsOnly
+powershell -File scripts\build-windows.ps1
+```
+
 ## Commits
 
 Use Conventional Commits: `feat`, `fix`, `docs`, `chore`, `ci`, `test`, `refactor`. Breaking changes use `feat!:` or a `BREAKING CHANGE:` footer.

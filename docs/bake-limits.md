@@ -10,6 +10,7 @@
 | projectM | 4.2 C API, `projectm_set_frame_time` |
 | Clock | Official frame time from the video frame index |
 | Preset change | One locked preset per playlist track |
+| Windows encode | WGL framebuffer readback into ffmpeg `h264_nvenc` with the same VBR budget |
 | CI | Playlist, preset scan, HUD, encode settings, and ffmpeg argv tests; GPU bake is a host burn |
 
 4.2.0 is unreleased as of 2026-12-21. `scripts/install-projectm42.sh` builds GitHub master until a tagged release ships the same API.
