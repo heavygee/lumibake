@@ -30,6 +30,22 @@ int main() {
     expect(lower.maxBitRate == 4000000, "max bitrate stays above the target");
     expect(lower.vbvBufferSize == 5000000, "VBV buffer follows the target");
 
+    setenv("LUMIBAKE_VIDEO_BITRATE", "6000", 1);
+    EncodeSettings ceiling = loadEncodeSettings();
+    expect(ceiling.averageBitRate == 6000000, "6000 kbps sits on the VRChat ceiling");
+    expect(ceiling.maxBitRate == 6000000, "maxrate stays at the 6 Mbps ceiling");
+
+    setenv("LUMIBAKE_VIDEO_BITRATE", "6001", 1);
+    EncodeSettings over = loadEncodeSettings();
+    expect(over.averageBitRate == 3500000, "override above 6 Mbps falls back to the default");
+    expect(over.maxBitRate == 5000000, "over-ceiling override keeps the default maxrate");
+    expect(over.maxBitRate <= 6000000, "maxrate never exceeds 6 Mbps");
+
+    setenv("LUMIBAKE_VIDEO_BITRATE", "20000", 1);
+    EncodeSettings huge = loadEncodeSettings();
+    expect(huge.averageBitRate == 3500000, "20 Mbps override falls back to the default");
+    expect(huge.maxBitRate <= 6000000, "20 Mbps override cannot punch through 6 Mbps");
+
     setenv("LUMIBAKE_VIDEO_BITRATE", "nope", 1);
     EncodeSettings bad = loadEncodeSettings();
     expect(bad.averageBitRate == 3500000, "invalid env keeps the default bitrate");

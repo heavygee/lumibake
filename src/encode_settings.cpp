@@ -10,7 +10,7 @@ constexpr uint32_t kDefaultKbps = 3500;
 constexpr uint32_t kDefaultMaxBps = 5000000;
 constexpr uint32_t kHardMaxBps = 6000000;
 constexpr uint32_t kMinKbps = 500;
-constexpr uint32_t kMaxKbps = 20000;
+constexpr uint32_t kMaxKbps = 6000;
 
 uint32_t parseBitrateKbps() {
     const char *raw = std::getenv("LUMIBAKE_VIDEO_BITRATE");
@@ -37,6 +37,7 @@ EncodeSettings loadEncodeSettings() {
         out.maxBitRate = std::min(kHardMaxBps, kbps * 1600);
         if (out.maxBitRate < out.averageBitRate) out.maxBitRate = out.averageBitRate;
     }
+    if (out.maxBitRate > kHardMaxBps) out.maxBitRate = kHardMaxBps;
     out.vbvBufferSize = out.averageBitRate * 2;
     out.vbvInitialDelay = out.vbvBufferSize;
     return out;
