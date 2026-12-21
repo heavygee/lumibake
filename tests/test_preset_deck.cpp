@@ -17,7 +17,7 @@ static void expect(bool cond, const char *msg) {
 
 int main() {
     namespace fs = std::filesystem;
-    const fs::path root = "/tmp/lumibake-preset-deck-test";
+    const fs::path root = fs::temp_directory_path() / "lumibake-preset-deck-test";
     fs::remove_all(root);
     fs::create_directories(root / "nested");
     {
@@ -36,8 +36,9 @@ int main() {
         if (path.find("b.milk") != std::string::npos) sawB = true;
     }
     expect(sawA && sawB, "keeps nested and top-level milk");
-    expect(presetDisplayName("/tmp/x/a.milk") == "a", "strips milk suffix for HUD");
-    expect(listMilkdropPresets("/tmp/lumibake-missing-presets").empty(), "missing dir is empty");
+    expect(presetDisplayName((root / "a.milk").string()) == "a", "strips milk suffix for HUD");
+    expect(listMilkdropPresets((fs::temp_directory_path() / "lumibake-missing-presets").string()).empty(),
+           "missing dir is empty");
 
     fs::remove_all(root);
     if (failures) {

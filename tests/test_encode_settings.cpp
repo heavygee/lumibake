@@ -4,6 +4,12 @@
 #include <cstdlib>
 #include <string>
 
+#ifdef _WIN32
+static int unsetenv(const char *name) { return _putenv_s(name, ""); }
+static int setenv(const char *name, const char *value, int) { return _putenv_s(name, value); }
+#endif
+
+
 static int failures = 0;
 
 static void expect(bool cond, const char *msg) {

@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <filesystem>
 #include <string>
 
 static int failures = 0;
@@ -13,15 +14,21 @@ static void expect(bool cond, const char *msg) {
     }
 }
 
+static std::string quotePath(const std::string &path) {
+    return "\"" + path + "\"";
+}
+
 int main() {
-    const std::string jpg = "/tmp/lumibake-hud-art-red.jpg";
-    const std::string png = "/tmp/lumibake-hud-art-green.png";
+    namespace fs = std::filesystem;
+    const fs::path tmp = fs::temp_directory_path();
+    const std::string jpg = (tmp / "lumibake-hud-art-red.jpg").string();
+    const std::string png = (tmp / "lumibake-hud-art-green.png").string();
     std::string cmd =
         "ffmpeg -y -hide_banner -loglevel error -f lavfi -i color=c=red:s=64x64:d=1 -frames:v 1 " +
-        jpg;
+        quotePath(jpg);
     expect(std::system(cmd.c_str()) == 0, "fixture jpeg encodes");
     cmd = "ffmpeg -y -hide_banner -loglevel error -f lavfi -i color=c=lime:s=32x48:d=1 -frames:v 1 " +
-          png;
+          quotePath(png);
     expect(std::system(cmd.c_str()) == 0, "fixture png encodes");
 
     HudArtImage red;
@@ -38,11 +45,12 @@ int main() {
     expect(green.rgba.size() >= 4 && green.rgba[1] > 200, "png first pixel is green");
 
     HudArtImage missing;
-    expect(!hudDecodeArt("/tmp/lumibake-hud-art-missing.jpg", 128, &missing), "missing art fails");
+    expect(!hudDecodeArt((tmp / "lumibake-hud-art-missing.jpg").string().c_str(), 128, &missing),
+           "missing art fails");
 
-    const std::string big = "/tmp/lumibake-hud-art-big.jpg";
+    const std::string big = (tmp / "lumibake-hud-art-big.jpg").string();
     cmd = "ffmpeg -y -hide_banner -loglevel error -f lavfi -i color=c=blue:s=400x200:d=1 -frames:v 1 " +
-          big;
+          quotePath(big);
     expect(std::system(cmd.c_str()) == 0, "large fixture encodes");
     HudArtImage scaled;
     expect(hudDecodeArt(big.c_str(), 128, &scaled), "large cover decodes");

@@ -42,6 +42,14 @@ bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include -DP
 
 The baker needs the host NVIDIA driver, projectM presets, and NVENC.
 
+On Windows, build with Visual Studio 2026, projectM 4.2, and FreeType. NVIDIA documents OpenGL NVENC as Linux-only, so the Windows baker opens a WGL context and encodes through ffmpeg `h264_nvenc`. Use an ffmpeg whose NVENC API matches the installed driver. This host's driver 576.88 needs ffmpeg 7.1.x; set `LUMIBAKE_FFMPEG` when PATH points at a newer build.
+
+```powershell
+powershell -File scripts\build-windows.ps1
+```
+
+`PROJECTM4_ROOT`, `FREETYPE_ROOT`, `LUMIBAKE_PRESET_DIR`, and `LUMIBAKE_TEXTURE_DIR` point at the local installs.
+
 ## Run
 
 ```bash

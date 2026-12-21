@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add a Windows HUD baker that uses WGL and ffmpeg `h264_nvenc` with the same playlist contract, including optional track art.
 - Draw playlist track art on the HUD with the same fade, scale, and move as the lower-third titles.
 - Cap 720p NVENC at 3.5 Mbps VBR with a 5 Mbps maxrate so VRChat pastes stay small.
 - Ignore proof-asset tags when the release workflow picks the previous version.

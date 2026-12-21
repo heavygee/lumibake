@@ -3,10 +3,19 @@
 #include "hud_layout.h"
 #include "playlist.h"
 
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#define NOMINMAX
+#include <windows.h>
+#include <GL/gl.h>
+#else
 #include <EGL/egl.h>
 #include <GL/gl.h>
+#endif
 #include <ft2build.h>
 #include FT_FREETYPE_H
+
+#include <cstdlib>
 
 #include <algorithm>
 #include <cmath>
@@ -27,12 +36,26 @@ static UseProgramFn pUseProgram = nullptr;
 using BindVertexArrayFn = void (*)(unsigned);
 static BindVertexArrayFn pBindVertexArray = nullptr;
 
+static void *glProc(const char *name) {
+#ifdef _WIN32
+    void *p = reinterpret_cast<void *>(wglGetProcAddress(name));
+    if (!p || p == reinterpret_cast<void *>(1) || p == reinterpret_cast<void *>(2) ||
+        p == reinterpret_cast<void *>(3) || p == reinterpret_cast<void *>(-1)) {
+        static HMODULE gl = LoadLibraryA("opengl32.dll");
+        p = gl ? reinterpret_cast<void *>(GetProcAddress(gl, name)) : nullptr;
+    }
+    return p;
+#else
+    return reinterpret_cast<void *>(eglGetProcAddress(name));
+#endif
+}
+
 static void resetFixedFunction() {
     if (!pUseProgram) {
-        pUseProgram = reinterpret_cast<UseProgramFn>(eglGetProcAddress("glUseProgram"));
+        pUseProgram = reinterpret_cast<UseProgramFn>(glProc("glUseProgram"));
     }
     if (!pBindVertexArray) {
-        pBindVertexArray = reinterpret_cast<BindVertexArrayFn>(eglGetProcAddress("glBindVertexArray"));
+        pBindVertexArray = reinterpret_cast<BindVertexArrayFn>(glProc("glBindVertexArray"));
     }
     if (pUseProgram) pUseProgram(0);
     if (pBindVertexArray) pBindVertexArray(0);
@@ -297,12 +320,33 @@ static void drawNowPlaying(const HudTrack &cur, float x, float scale, float opac
     }
 }
 
+static const char *firstExisting(const char *envName, const char *const *candidates) {
+    if (const char *fromEnv = std::getenv(envName)) {
+        if (fromEnv[0]) return fromEnv;
+    }
+    for (int i = 0; candidates[i]; ++i) {
+        std::FILE *fp = std::fopen(candidates[i], "rb");
+        if (fp) {
+            std::fclose(fp);
+            return candidates[i];
+        }
+    }
+    return candidates[0];
+}
+
 void hudInit(int width, int height) {
     gW = width;
     gH = height;
     if (FT_Init_FreeType(&gFt)) throw std::runtime_error("FT_Init_FreeType failed");
-    loadFace(&gBold, "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf");
-    loadFace(&gReg, "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+#ifdef _WIN32
+    const char *bold[] = {"C:\\Windows\\Fonts\\arialbd.ttf", "C:\\Windows\\Fonts\\segoeuib.ttf", nullptr};
+    const char *reg[] = {"C:\\Windows\\Fonts\\arial.ttf", "C:\\Windows\\Fonts\\segoeui.ttf", nullptr};
+#else
+    const char *bold[] = {"/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", nullptr};
+    const char *reg[] = {"/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", nullptr};
+#endif
+    loadFace(&gBold, firstExisting("LUMIBAKE_FONT_BOLD", bold));
+    loadFace(&gReg, firstExisting("LUMIBAKE_FONT_REG", reg));
     gArtist = makeSize(gBold, 28);
     gTitle = makeSize(gBold, 36);
     gAlbum = makeSize(gReg, 20);
