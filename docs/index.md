@@ -18,5 +18,6 @@ bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include -DP
 | Topic | Page |
 | --- | --- |
 | How the baker is structured | [Architecture](architecture.md) |
+| LAN baker service and host updates | [Baker service](baker-service.md) |
 | Host, codec, and clock limits | [Bake limits](bake-limits.md) |
 | Report bugs | [Issues](https://github.com/heavygee/lumibake/issues) |
