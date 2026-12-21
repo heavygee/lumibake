@@ -20,6 +20,8 @@ struct HudLayout {
     float nowOpacity = 1;
     float upNextScale = 0;
     float upNextOpacity = 0;
+    float upNextLabelOpacity = 0;
+    float clockOpacity = 1;
     float handoff = 0;
     bool showUpNext = false;
     std::string slot;
