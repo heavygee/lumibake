@@ -291,19 +291,25 @@ void hudDraw(double tSec, const std::vector<HudTrack> &tracks) {
         drawNowPlaying(prev, exitX, 0.40f, 0.90f * (1.0f - lay.handoff * 0.35f));
         const float enterX = leftX + lay.handoff * (static_cast<float>(gW) * 0.70f);
         drawNowPlaying(cur, enterX, 1.0f, 1.0f);
+        if (lay.upNextLabelOpacity > 0.01f) {
+            const float right = static_cast<float>(gW) - 48.0f;
+            const std::string label = "UP NEXT";
+            drawTextScaled(gTiny, right - textWidthScaled(gTiny, label, 0.72f),
+                           static_cast<float>(gH) - 96.0f, 0.72f, label, 0.961f, 0.843f, 0.431f, lay.upNextLabelOpacity);
+        }
     } else {
         drawNowPlaying(cur, leftX, lay.nowScale, lay.nowOpacity);
-        if (!lay.showUpNext) {
+        if (lay.clockOpacity > 0.01f) {
             std::string clock = mmss(lay.trackT) + " / " + mmss(lay.trackDur);
             drawTextScaled(gSmall, static_cast<float>(gW) - 48.0f - textWidthScaled(gSmall, clock, 0.85f),
-                           static_cast<float>(gH) - 30.0f, 0.85f, clock, 1, 1, 1, lay.nowOpacity);
+                           static_cast<float>(gH) - 30.0f, 0.85f, clock, 1, 1, 1, lay.clockOpacity);
         }
         if (lay.showUpNext) {
             const float upScale = lay.upNextScale;
             const float right = static_cast<float>(gW) - 48.0f;
             const std::string label = "UP NEXT";
             drawTextScaled(gTiny, right - textWidthScaled(gTiny, label, 0.72f),
-                           static_cast<float>(gH) - 96.0f, 0.72f, label, 0.961f, 0.843f, 0.431f, lay.upNextOpacity);
+                           static_cast<float>(gH) - 96.0f, 0.72f, label, 0.961f, 0.843f, 0.431f, lay.upNextLabelOpacity);
             drawTextScaled(gTitle, right - textWidthScaled(gTitle, lay.nextTitle, upScale),
                            static_cast<float>(gH) - 56.0f, upScale, lay.nextTitle, 1, 1, 1, lay.upNextOpacity);
             drawTextScaled(gArtist, right - textWidthScaled(gArtist, lay.nextArtist, upScale),

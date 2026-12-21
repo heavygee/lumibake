@@ -48,15 +48,25 @@ int main() {
     expect(near(mid.nowOpacity, 0.50), "mid-song opacity settles at 50%");
     expect(near(mid.nowScale, 0.58, 0.03), "mid-song type shrinks to about 58%");
     expect(!mid.showUpNext, "no up-next mid-song");
+    expect(near(mid.clockOpacity, mid.nowOpacity), "clock follows now-playing opacity mid-song");
     expect(mid.slot == "1/3", "still track 1 at 45s");
 
     HudLayout rise = hudLayout(180.0 - 45.0, tracks);
     expect(rise.nowOpacity >= 0.69f && rise.nowOpacity < 0.92f, "opacity climbs back before the last minute ends");
     expect(!rise.showUpNext, "up-next waits until the last 30s");
 
+    HudLayout upStart = hudLayout(180.0 - 30.0, tracks);
+    expect(upStart.showUpNext, "up-next window opens at 30s remaining");
+    expect(upStart.upNextOpacity < 0.08f, "up-next fades in instead of popping on");
+    expect(upStart.clockOpacity < 0.95f, "clock begins fading as up-next arrives");
+
+    HudLayout upFade = hudLayout(180.0 - 29.2, tracks);
+    expect(upFade.upNextOpacity > 0.15f && upFade.upNextOpacity < 0.75f, "up-next is mid-fade shortly after it appears");
+
     HudLayout up = hudLayout(180.0 - 20.0, tracks);
     expect(up.showUpNext, "up-next is on in the last 30s");
-    expect(near(up.upNextOpacity, 0.90), "up-next stays at 90%");
+    expect(near(up.upNextOpacity, 0.90), "up-next holds at 90% after the fade-in");
+    expect(up.clockOpacity < 0.05f, "clock is gone once up-next has arrived");
     expect(up.nextTitle == "Wow and Flutter", "up-next names the following track");
     expect(up.nowScale < 0.58, "now-playing shrinks during the handoff");
 
@@ -72,6 +82,7 @@ int main() {
     expect(cut.idx == 1, "second track after the cut");
     expect(cut.slot == "2/3", "ring label advances");
     expect(cut.handoff > 0.0 && cut.handoff < 1.0, "handoff animation is in flight just after the cut");
+    expect(cut.upNextLabelOpacity > 0.05f && cut.upNextLabelOpacity < 0.90f, "UP NEXT label fades across the cut");
 
     HudLayout last = hudLayout(360.0 + 40.0, tracks);
     expect(last.idx == 2, "last track");

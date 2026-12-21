@@ -68,7 +68,7 @@ HudLayout hudLayout(double tSec, const std::vector<HudTrack> &tracks) {
         out.prevArtist = prev.artist;
         out.prevTitle = prev.title;
         out.prevAlbum = prev.album;
-        if (trackT < handoffSec) out.handoff = static_cast<float>(1.0 - trackT / handoffSec);
+        if (trackT < handoffSec) out.handoff = static_cast<float>(1.0 - smooth(trackT / handoffSec));
     }
 
     if (!last) {
@@ -83,6 +83,8 @@ HudLayout hudLayout(double tSec, const std::vector<HudTrack> &tracks) {
         out.nowScale = 1;
         out.nowOpacity = 1;
         out.showUpNext = false;
+        out.clockOpacity = 0;
+        out.upNextLabelOpacity = 0.90f * out.handoff;
         return out;
     }
 
@@ -107,9 +109,15 @@ HudLayout hudLayout(double tSec, const std::vector<HudTrack> &tracks) {
         }
     }
 
+    out.clockOpacity = out.nowOpacity;
     if (!last && remaining <= upLead && upLead > 0) {
         out.showUpNext = true;
-        out.upNextOpacity = 0.90f;
+        const double fadeSec = std::min(2.0, std::max(0.4, upLead * 0.25));
+        const double into = upLead - remaining;
+        const double fade = into < fadeSec ? smooth(into / fadeSec) : 1.0;
+        out.upNextOpacity = static_cast<float>(0.90 * fade);
+        out.upNextLabelOpacity = out.upNextOpacity;
+        out.clockOpacity = static_cast<float>(out.nowOpacity * (1.0 - fade));
         const double u = smooth(1.0 - remaining / upLead);
         out.upNextScale = static_cast<float>(lerp(0.40, 1.0, u));
     }
