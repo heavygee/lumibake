@@ -4,6 +4,7 @@
 #include <GL/gl.h>
 #include <ffnvcodec/nvEncodeAPI.h>
 #include <projectM-4/projectM.h>
+#include "encode_settings.h"
 #include "ffmpeg_exec.h"
 #include "pm_hud.h"
 #include "playlist.h"
@@ -221,18 +222,28 @@ int main(int argc, char **argv) {
     const double tEgl = wallNow();
 
     Nv nv = openNvenc();
+    const EncodeSettings encSet = loadEncodeSettings();
+    std::cerr << "encode rc=" << encSet.rateControl
+              << " preset=" << encSet.preset
+              << " tune=" << encSet.tuning
+              << " bitrate=" << encSet.averageBitRate
+              << " maxrate=" << encSet.maxBitRate
+              << " vbv=" << encSet.vbvBufferSize << "\n";
     NV_ENC_PRESET_CONFIG preset{};
     preset.version = NV_ENC_PRESET_CONFIG_VER;
     preset.presetCfg.version = NV_ENC_CONFIG_VER;
     nvCheck(nv.api.nvEncGetEncodePresetConfigEx(
-                nv.enc, NV_ENC_CODEC_H264_GUID, NV_ENC_PRESET_P1_GUID,
-                NV_ENC_TUNING_INFO_ULTRA_LOW_LATENCY, &preset),
+                nv.enc, NV_ENC_CODEC_H264_GUID, NV_ENC_PRESET_P5_GUID,
+                NV_ENC_TUNING_INFO_HIGH_QUALITY, &preset),
             "nvEncGetEncodePresetConfigEx", nv);
     NV_ENC_CONFIG cfg = preset.presetCfg;
     cfg.gopLength = FPS;
     cfg.frameIntervalP = 1;
-    cfg.rcParams.rateControlMode = NV_ENC_PARAMS_RC_CONSTQP;
-    cfg.rcParams.constQP = {26, 26, 26};
+    cfg.rcParams.rateControlMode = NV_ENC_PARAMS_RC_VBR;
+    cfg.rcParams.averageBitRate = encSet.averageBitRate;
+    cfg.rcParams.maxBitRate = encSet.maxBitRate;
+    cfg.rcParams.vbvBufferSize = encSet.vbvBufferSize;
+    cfg.rcParams.vbvInitialDelay = encSet.vbvInitialDelay;
     cfg.rcParams.enableLookahead = 0;
     cfg.rcParams.lookaheadDepth = 0;
     cfg.encodeCodecConfig.h264Config.repeatSPSPPS = 1;
@@ -241,7 +252,7 @@ int main(int argc, char **argv) {
     NV_ENC_INITIALIZE_PARAMS init{};
     init.version = NV_ENC_INITIALIZE_PARAMS_VER;
     init.encodeGUID = NV_ENC_CODEC_H264_GUID;
-    init.presetGUID = NV_ENC_PRESET_P1_GUID;
+    init.presetGUID = NV_ENC_PRESET_P5_GUID;
     init.encodeWidth = W;
     init.encodeHeight = H;
     init.darWidth = W;
@@ -250,7 +261,7 @@ int main(int argc, char **argv) {
     init.frameRateDen = 1;
     init.enablePTD = 1;
     init.encodeConfig = &cfg;
-    init.tuningInfo = NV_ENC_TUNING_INFO_ULTRA_LOW_LATENCY;
+    init.tuningInfo = NV_ENC_TUNING_INFO_HIGH_QUALITY;
     init.maxEncodeWidth = W;
     init.maxEncodeHeight = H;
     nvCheck(nv.api.nvEncInitializeEncoder(nv.enc, &init), "nvEncInitializeEncoder", nv);

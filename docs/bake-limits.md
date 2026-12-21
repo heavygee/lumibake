@@ -3,12 +3,14 @@
 | Limit | Value |
 | --- | --- |
 | Output | 1280x720 H.264 + AAC MP4 by default |
+| Video encode | NVENC VBR 3.5 Mbps, maxrate 5 Mbps, preset P5, high-quality tune |
+| Bitrate override | `LUMIBAKE_VIDEO_BITRATE` in kilobits per second, 500 to 6000 |
 | Frame rate | 30 fps |
 | Audio feed | 44100 Hz stereo, 1470 samples per frame |
 | projectM | 4.2 C API, `projectm_set_frame_time` |
 | Clock | Official frame time from the video frame index |
 | Preset change | One locked preset per playlist track |
-| CI | Playlist, preset scan, HUD, and ffmpeg argv tests; GPU bake is a host burn |
+| CI | Playlist, preset scan, HUD, encode settings, and ffmpeg argv tests; GPU bake is a host burn |
 
 4.2.0 is unreleased as of 2026-12-21. `scripts/install-projectm42.sh` builds GitHub master until a tagged release ships the same API.
 
