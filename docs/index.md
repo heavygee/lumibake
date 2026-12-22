@@ -18,6 +18,7 @@ bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include -DP
 | Topic | Page |
 | --- | --- |
 | How the baker is structured | [Architecture](architecture.md) |
-| Windows Setup.exe, tray, self-update, and LAN baker rebuild | [Baker service](baker-service.md) |
+| Windows MSI wizard, Setup.exe, tray, self-update, and LAN baker rebuild | [Baker service](baker-service.md) |
+| Third-party licenses and credits | [THIRD-PARTY-NOTICES.md](https://github.com/heavygee/lumibake/blob/main/THIRD-PARTY-NOTICES.md) |
 | Host, codec, and clock limits | [Bake limits](bake-limits.md) |
 | Report bugs | [Issues](https://github.com/heavygee/lumibake/issues) |

@@ -100,6 +100,18 @@ jobs:
           if (-not (Test-Path "artifacts/velopack/lumibake-win-Setup.exe")) {
             throw "lumibake-win-Setup.exe missing"
           }
+          if (-not (Test-Path "artifacts/velopack/lumibake-win.msi")) {
+            throw "lumibake-win.msi missing"
+          }
+          foreach ($needed in @(
+            "artifacts/publish/LICENSE",
+            "artifacts/publish/THIRD-PARTY-NOTICES.md",
+            "artifacts/publish/licenses/GPL-3.0.txt",
+            "artifacts/publish/licenses/LGPL-2.1.txt",
+            "artifacts/publish/licenses/FTL.TXT"
+          )) {
+            if (-not (Test-Path $needed)) { throw "$needed missing from publish dir" }
+          }
       - name: Publish GitHub Release
         shell: pwsh
         env:
@@ -115,3 +127,4 @@ jobs:
             --targetCommitish ${{ github.sha }} `
             --publish
           gh release upload $tag artifacts/velopack/lumibake-win-Setup.exe --clobber
+          gh release upload $tag artifacts/velopack/lumibake-win.msi --clobber

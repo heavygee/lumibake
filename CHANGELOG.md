@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- Ship a Windows Velopack installer, `lumibake-win-Setup.exe`, with a tray Start/Stop menu and GitHub Releases self-update. The package bundles the baker, ffmpeg, and presets.
+- Bundle Windows installer licenses, third-party notices, and credits for projectM, FreeType, presets, ffmpeg, NSSM, Velopack, and the tray Python stack.
+- Ship a Windows MSI wizard, `lumibake-win.msi`, with a license page, plus `lumibake-win-Setup.exe` for silent and Visual C++ bootstrap installs, tray Start/Stop, and GitHub Releases self-update.
 - Skip the Microsoft Store python alias when installing the Windows baker service, and reuse a real saved `PYTHON` path.
 - Run the Windows LAN baker as the `LumibakeBaker` service so it appears in the Services tab, with no desktop console. GitHub host updates restart that service.
 - Expand the baker-service page into a catastrophe rebuild procedure for the LAN baker.
