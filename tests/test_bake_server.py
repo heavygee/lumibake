@@ -151,6 +151,18 @@ class BakeServerDefaults(unittest.TestCase):
         self.assertIn('env("LUMIBAKE_BAKE_PORT", "8766")', text)
         self.assertNotIn('env("LUMIBAKE_BAKE_PORT", "8765")', text)
 
+    def test_windows_installer_registers_scm_service(self) -> None:
+        installer = (ROOT / "scripts" / "install-windows-baker.ps1").read_text(encoding="utf-8")
+        updater = (ROOT / "scripts" / "update-baker-from-github.ps1").read_text(encoding="utf-8")
+        runner = (ROOT / "scripts" / "run-bake-server.py").read_text(encoding="utf-8")
+        self.assertIn("nssm", installer.lower())
+        self.assertIn('LumibakeBaker', installer)
+        self.assertIn("AppNoConsole", installer)
+        self.assertNotIn("/SC ONLOGON", installer)
+        self.assertIn("Restart-Service", updater)
+        self.assertIn("WindowStyle Hidden", updater)
+        self.assertIn("baker.env", runner)
+
 
 if __name__ == "__main__":
     unittest.main()

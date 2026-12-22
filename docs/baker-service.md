@@ -28,15 +28,15 @@ The process refuses to start when `LUMIBAKE_BAKE_TOKEN` is empty. Store the toke
 | projectM preset tree | `LUMIBAKE_PRESET_DIR` |
 | Python 3 | Runs `scripts/bake-server.py` |
 
-Windows bakers are logon tasks. WGL needs an interactive desktop session. A reboot without logon leaves `/healthz` down.
+The Windows baker is the `LumibakeBaker` service. It shows in the Services tab, starts with the machine, and runs with no console. WGL baking on the RTX 5090 host succeeded from Session 0 under LocalSystem. The service still needs the NVIDIA driver and the bake token.
 
 A host that compiles keeps Visual Studio, CMake, projectM 4.2, and FreeType. A runtime-only host receives `lumibake.exe` plus DLLs from the compiler. Windows OpenSSH SFTP copies have truncated large files. Use `scp -O` for the binary, DLLs, ffmpeg, and presets.
 
-Service state on Windows lives in `%LOCALAPPDATA%\lumibake-baker\`: `baker.env`, `run-baker.ps1`, `baker.log`, and `jobs\`. Tasks are `LumibakeBaker` (ONLOGON) and `LumibakeBakerUpdate` (every 15 minutes).
+Service state on Windows lives in `%ProgramData%\lumibake-baker\`: `baker.env`, `nssm.exe`, `baker.log`, `baker.err.log`, and `jobs\`. A leftover `%LOCALAPPDATA%\lumibake-baker\baker.env` is read once during migration. `LumibakeBakerUpdate` polls GitHub every 15 minutes with a hidden PowerShell window.
 
 ## Rebuild from GitHub
 
-1. Install the NVIDIA driver, Git, Python 3, and OpenSSH. Log the bake user on.
+1. Install the NVIDIA driver, Git, Python 3, and OpenSSH.
 2. Clone `https://github.com/heavygee/lumibake.git` and check out `main`.
 3. Restore ffmpeg and the preset tree. Copy them from a surviving baker with `scp -O` when that host still exists.
 4. Recover `LUMIBAKE_BAKE_TOKEN` from a remaining `baker.env` or from the client env. If every copy is gone, mint a new token and write it to every baker plus every client.
@@ -56,7 +56,7 @@ Linux:
 LUMIBAKE_BAKE_TOKEN=... bash scripts/install-linux-baker.sh
 ```
 
-The Windows installer writes `baker.env`, creates the two scheduled tasks, opens the bake port on the firewall, and starts the baker. The Linux installer writes a systemd user service and a 15-minute update timer.
+The Windows installer writes `baker.env`, registers the `LumibakeBaker` service, creates the hidden update task, opens the bake port on the firewall, and starts the baker. The Linux installer writes a systemd user service and a 15-minute update timer.
 
 7. Copy the compiler runtime onto any host that cannot build, then restart that baker.
 
@@ -78,4 +78,4 @@ Clients should try bakers in order and skip a host whose `/healthz` fails. Add a
 
 ## Rollback
 
-Stop the baker, restore the previous binary and DLLs, start the baker, and re-check `/healthz` plus a short bake. To take a host out of a client ring, drop its URL from the client env and restart the client. Windows logs are `%LOCALAPPDATA%\lumibake-baker\baker.log`.
+Stop the baker, restore the previous binary and DLLs, start the baker, and re-check `/healthz` plus a short bake. To take a host out of a client ring, drop its URL from the client env and restart the client. Windows logs are `%ProgramData%\lumibake-baker\baker.log`.
