@@ -72,8 +72,15 @@ if (-not (Test-Path (Join-Path $FreetypePrefix "include\freetype2\ft2build.h")) 
     $ftName = "freetype-freetype-VER-2-15-0.tar.gz"
     $ftUrl = "https://gitlab.freedesktop.org/freetype/freetype/-/archive/VER-2-15-0/freetype-VER-2-15-0.tar.gz"
     $ftSha = "ee8e234a8cf13b89698480e4805516ace966d94ffa8054825ba3bc3f28069fba51a7939b7ec3e99ec6cbb18519be5b74840f16faefcf58eff24911f777866905"
+    $vendoredTar = Join-Path $RepoRoot "packaging\$ftName"
     $cachedTar = Join-Path $WorkRoot $ftName
-    Save-HashedDownload $ftUrl $cachedTar $ftSha
+    if (Test-Path $vendoredTar) {
+        $got = (Get-FileHash $vendoredTar -Algorithm SHA512).Hash.ToLowerInvariant()
+        if ($got -ne $ftSha) { throw "vendored FreeType source hash mismatch: $got" }
+        Copy-Item $vendoredTar $cachedTar -Force
+    } else {
+        Save-HashedDownload $ftUrl $cachedTar $ftSha
+    }
     $vcpkgDownloads = Join-Path $vcpkg "downloads"
     New-Item -ItemType Directory -Force -Path $vcpkgDownloads | Out-Null
     Copy-Item $cachedTar (Join-Path $vcpkgDownloads $ftName) -Force
