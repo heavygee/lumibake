@@ -18,6 +18,10 @@ $tray = Join-Path $PublishDir "LumibakeTray.exe"
 $bin = Join-Path $PublishDir "lumibake.exe"
 if (-not (Test-Path $tray)) { throw "LumibakeTray.exe missing: $tray" }
 if (-not (Test-Path $bin)) { throw "lumibake.exe missing: $bin" }
+$usage = & $bin 2>&1 | Out-String
+if ($usage -notmatch "usage: lumibake") {
+    throw "packaged lumibake.exe did not start far enough to print usage:`n$usage"
+}
 
 $state = Join-Path $env:TEMP "lumibake-packaged-baker-smoke"
 if (Test-Path $state) { Remove-Item $state -Recurse -Force }

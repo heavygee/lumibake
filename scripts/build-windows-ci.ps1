@@ -55,6 +55,13 @@ if (-not (Test-Path (Join-Path $FreetypePrefix "include\freetype2\ft2build.h")) 
         New-Item -ItemType Directory -Force -Path (Join-Path $FreetypePrefix "bin") | Out-Null
         Copy-Item $dll (Join-Path $FreetypePrefix "bin\freetype.dll") -Force
     }
+    foreach ($name in @("libz.dll", "zlib1.dll", "bz2.dll", "libbz2.dll", "libpng16.dll", "brotlidec.dll", "brotlicommon.dll")) {
+        $src = Join-Path $installed "bin\$name"
+        if (Test-Path $src) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $FreetypePrefix "bin") | Out-Null
+            Copy-Item $src (Join-Path $FreetypePrefix "bin\$name") -Force
+        }
+    }
 }
 
 $env:PROJECTM4_ROOT = $ProjectMInstall
@@ -99,5 +106,36 @@ if (Test-Path $dllSrc) {
 $ftDll = Join-Path $FreetypePrefix "bin\freetype.dll"
 if (Test-Path $ftDll) {
     Copy-Item $ftDll (Join-Path $release "freetype.dll") -Force
+}
+foreach ($name in @("libz.dll", "zlib1.dll", "bz2.dll", "libbz2.dll", "libpng16.dll", "brotlidec.dll", "brotlicommon.dll")) {
+    $src = Join-Path $FreetypePrefix "bin\$name"
+    if (-not (Test-Path $src)) {
+        $vcpkg = $env:VCPKG_ROOT
+        if (-not $vcpkg) { $vcpkg = "C:\vcpkg" }
+        $src = Join-Path $vcpkg "installed\x64-windows\bin\$name"
+    }
+    if (Test-Path $src) {
+        Copy-Item $src (Join-Path $release $name) -Force
+    }
+}
+if (-not (Test-Path (Join-Path $release "libz.dll")) -and (Test-Path (Join-Path $release "zlib1.dll"))) {
+    Copy-Item (Join-Path $release "zlib1.dll") (Join-Path $release "libz.dll") -Force
+}
+if (-not (Test-Path (Join-Path $release "zlib1.dll")) -and (Test-Path (Join-Path $release "libz.dll"))) {
+    Copy-Item (Join-Path $release "libz.dll") (Join-Path $release "zlib1.dll") -Force
+}
+if (-not (Test-Path (Join-Path $release "bz2.dll")) -and (Test-Path (Join-Path $release "libbz2.dll"))) {
+    Copy-Item (Join-Path $release "libbz2.dll") (Join-Path $release "bz2.dll") -Force
+}
+if (-not ((Test-Path (Join-Path $release "libz.dll")) -or (Test-Path (Join-Path $release "zlib1.dll")))) {
+    throw "zlib runtime DLL missing next to lumibake.exe"
+}
+foreach ($neededDll in @("libpng16.dll", "brotlidec.dll", "brotlicommon.dll")) {
+    if (-not (Test-Path (Join-Path $release $neededDll))) {
+        throw "$neededDll missing next to lumibake.exe"
+    }
+}
+if (-not ((Test-Path (Join-Path $release "bz2.dll")) -or (Test-Path (Join-Path $release "libbz2.dll")))) {
+    throw "bzip2 runtime DLL missing next to lumibake.exe"
 }
 Write-Host "Windows baker built at $release\lumibake.exe"

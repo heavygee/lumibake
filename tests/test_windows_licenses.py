@@ -26,6 +26,10 @@ REQUIRED_LICENSE_FILES = (
     "GLM-LICENSE.txt",
     "STB-IMAGE-LICENSE.txt",
     "APACHE-2.0.txt",
+    "ZLIB-LICENSE.txt",
+    "LIBPNG-LICENSE.txt",
+    "BZIP2-LICENSE.txt",
+    "BROTLI-LICENSE.txt",
 )
 
 NOTICE_NEEDLES = (
@@ -43,6 +47,10 @@ NOTICE_NEEDLES = (
     "PyInstaller",
     "Pillow",
     "corresponding source",
+    "zlib",
+    "libpng",
+    "bzip2",
+    "brotli",
 )
 
 

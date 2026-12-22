@@ -52,7 +52,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: artifacts/windows-deps
-          key: windows-deps-569b46e-freetype-v1
+          key: windows-deps-569b46e-freetype-v2
       - name: Build Windows baker
         shell: pwsh
         run: ./scripts/build-windows-ci.ps1
@@ -82,9 +82,22 @@ jobs:
             "artifacts/publish/licenses/VELOPACK-LICENSE.txt",
             "artifacts/publish/licenses/APACHE-2.0.txt",
             "artifacts/publish/ffmpeg/LICENSE",
-            "artifacts/publish/ffmpeg/README.txt"
+            "artifacts/publish/ffmpeg/README.txt",
+            "artifacts/publish/libpng16.dll",
+            "artifacts/publish/brotlidec.dll",
+            "artifacts/publish/brotlicommon.dll",
+            "artifacts/publish/licenses/ZLIB-LICENSE.txt",
+            "artifacts/publish/licenses/LIBPNG-LICENSE.txt",
+            "artifacts/publish/licenses/BZIP2-LICENSE.txt",
+            "artifacts/publish/licenses/BROTLI-LICENSE.txt"
           )) {
             if (-not (Test-Path $needed)) { throw "$needed missing from publish dir" }
+          }
+          if (-not ((Test-Path "artifacts/publish/libz.dll") -or (Test-Path "artifacts/publish/zlib1.dll"))) {
+            throw "zlib runtime DLL missing from publish dir"
+          }
+          if (-not ((Test-Path "artifacts/publish/bz2.dll") -or (Test-Path "artifacts/publish/libbz2.dll"))) {
+            throw "bzip2 runtime DLL missing from publish dir"
           }
       - name: Smoke packaged baker healthz
         shell: pwsh

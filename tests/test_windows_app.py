@@ -192,6 +192,18 @@ class PackScriptTests(unittest.TestCase):
         release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn("smoke-windows-packaged-baker.ps1", ci)
         self.assertIn("smoke-windows-packaged-baker.ps1", release)
+        self.assertIn("libpng16.dll", ci)
+        self.assertIn("brotlidec.dll", ci)
+
+    def test_windows_build_copies_freetype_dependency_dlls(self) -> None:
+        build = (ROOT / "scripts" / "build-windows-ci.ps1").read_text(encoding="utf-8")
+        pack = (ROOT / "scripts" / "build-velopack.ps1").read_text(encoding="utf-8")
+        smoke = (ROOT / "scripts" / "smoke-windows-packaged-baker.ps1").read_text(encoding="utf-8")
+        for needle in ("libpng16.dll", "brotlidec.dll", "brotlicommon.dll", "bz2.dll"):
+            self.assertIn(needle, build)
+            self.assertIn(needle, pack)
+        self.assertIn("lumibake.exe", smoke)
+        self.assertIn("usage: lumibake", smoke)
 
 
 if __name__ == "__main__":
