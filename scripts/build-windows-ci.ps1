@@ -67,6 +67,25 @@ Invoke-Checked cmake @(
     "-DFREETYPE_ROOT=$FreetypePrefix"
 )
 Invoke-Checked cmake @("--build", $build, "--config", "Release")
+
+$ffmpegZip = Join-Path $RepoRoot "artifacts\ffmpeg-7.1.1-essentials_build.zip"
+$ffmpegUrl = "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip"
+$ffmpegSha = "04861D3339C5EBE38B56C19A15CF2C0CC97F5DE4FA8910E4D47E5E6404E4A2D4"
+New-Item -ItemType Directory -Force -Path (Split-Path $ffmpegZip) | Out-Null
+if (-not (Test-Path $ffmpegZip)) {
+    Invoke-WebRequest -Uri $ffmpegUrl -OutFile $ffmpegZip -UseBasicParsing
+}
+$got = (Get-FileHash $ffmpegZip -Algorithm SHA256).Hash
+if ($got -ne $ffmpegSha) { throw "ffmpeg zip hash mismatch: $got" }
+$ffmpegExtract = Join-Path $RepoRoot "artifacts\ffmpeg-extract"
+if (-not (Test-Path $ffmpegExtract)) {
+    Expand-Archive -Path $ffmpegZip -DestinationPath $ffmpegExtract -Force
+}
+$ffmpegBin = Get-ChildItem $ffmpegExtract -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+if (-not $ffmpegBin) { throw "ffmpeg.exe missing from essentials zip" }
+$env:Path = "$($ffmpegBin.DirectoryName);" + $env:Path
+$env:LUMIBAKE_FFMPEG = $ffmpegBin.FullName
+
 Invoke-Checked ctest @("--test-dir", $build, "-C", "Release", "--output-on-failure")
 
 $release = Join-Path $build "Release"
