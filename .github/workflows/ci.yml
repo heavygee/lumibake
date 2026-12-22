@@ -56,7 +56,7 @@ jobs:
         run: ./scripts/build-windows-ci.ps1
       - name: Pack Velopack installer
         shell: pwsh
-        run: ./scripts/build-velopack.ps1 -Version "0.0.0"
+        run: ./scripts/build-velopack.ps1 -Version "0.0.1"
       - name: Require Setup.exe
         shell: pwsh
         run: |
