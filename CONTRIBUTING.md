@@ -21,7 +21,7 @@ bash scripts/owasp-gate.sh --self-test
 bash scripts/owasp-gate.sh
 ```
 
-GPU bake is a host burn. CI runs the playlist unit tests, not a visual proof.
+GPU bake is a host burn. CI runs the playlist unit tests, the Windows installer contract tests, and a GitHub-hosted Windows pack of `lumibake-win-Setup.exe`.
 
 On Windows:
 

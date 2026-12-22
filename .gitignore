@@ -1,4 +1,5 @@
 /build/
+/artifacts/
 *.mp4
 *.h264
 *.wav

@@ -31,9 +31,46 @@ jobs:
         run: ./bin/lumibake --help
       - name: Baker service contract
         run: python3 tests/test_bake_server.py
+      - name: Windows installer contract
+        run: python3 tests/test_windows_app.py
       - name: Windows baker Python resolver
         shell: pwsh
         run: ./tests/test_resolve_baker_python.ps1
+
+  windows-pack:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: artifacts/windows-deps
+          key: windows-deps-569b46e-freetype-v1
+      - name: Build Windows baker
+        shell: pwsh
+        run: ./scripts/build-windows-ci.ps1
+      - name: Pack Velopack installer
+        shell: pwsh
+        run: ./scripts/build-velopack.ps1 -Version "0.0.1"
+      - name: Require Setup.exe
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "artifacts/velopack/lumibake-win-Setup.exe")) {
+            throw "lumibake-win-Setup.exe missing"
+          }
+          foreach ($needed in @("artifacts/publish/lumibake.exe", "artifacts/publish/LumibakeTray.exe", "artifacts/publish/ffmpeg/ffmpeg.exe", "artifacts/publish/nssm.exe")) {
+            if (-not (Test-Path $needed)) { throw "$needed missing from publish dir" }
+          }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lumibake-win-Setup
+          path: artifacts/velopack/lumibake-win-Setup.exe
+          if-no-files-found: error
 
   shellcheck:
     runs-on: ubuntu-latest
@@ -86,18 +123,20 @@ jobs:
 
   ci:
     if: always()
-    needs: [test, shellcheck, secret-scan, owasp-sast, security-audit]
+    needs: [test, windows-pack, shellcheck, secret-scan, owasp-sast, security-audit]
     runs-on: ubuntu-latest
     steps:
       - name: Require every gate
         env:
           TEST_RESULT: ${{ needs.test.result }}
+          WINDOWS_RESULT: ${{ needs.windows-pack.result }}
           SHELLCHECK_RESULT: ${{ needs.shellcheck.result }}
           SECRET_RESULT: ${{ needs.secret-scan.result }}
           OWASP_RESULT: ${{ needs.owasp-sast.result }}
           AUDIT_RESULT: ${{ needs.security-audit.result }}
         run: |
           test "$TEST_RESULT" = success
+          test "$WINDOWS_RESULT" = success
           test "$SHELLCHECK_RESULT" = success
           test "$SECRET_RESULT" = success
           test "$OWASP_RESULT" = success

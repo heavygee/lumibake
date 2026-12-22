@@ -17,48 +17,44 @@ Default bind: `0.0.0.0:8766`. Pick another port when 8766 is already taken.
 
 The process refuses to start when `LUMIBAKE_BAKE_TOKEN` is empty. Store the token in the host env file and in each client. Do not commit it.
 
+## Windows install
+
+Download **lumibake-win-Setup.exe** from [GitHub Releases](https://github.com/heavygee/lumibake/releases) and run it. Silent install:
+
+```powershell
+.\lumibake-win-Setup.exe --silent
+```
+
+The installer writes the baker, DLLs, ffmpeg, presets, and NSSM under the Velopack install dir and starts the tray app. Windows asks for elevation once so lumibake can register the `LumibakeBaker` service and open TCP 8766. Right-click the tray icon to start or stop the baker, or to check for updates. The tray also checks GitHub Releases every 15 minutes.
+
+A fresh install reuses `%ProgramData%\lumibake-baker\baker.env` when that file already holds `LUMIBAKE_BAKE_TOKEN`. Otherwise it mints a token and writes it there. Copy that token into the client env.
+
+The Windows host still needs an NVIDIA driver with NVENC. Visual Studio, a git clone, and a compiler box are for development builds.
+
 ## What a GPU host needs
 
 | Item | Role |
 | --- | --- |
 | NVIDIA driver with NVENC | Encode |
-| Git clone of this repo on `main` | Scripts and baker sources |
-| `lumibake` binary | Windows: `build\Release\lumibake.exe`. Linux: `bin/lumibake` |
-| ffmpeg whose NVENC API matches the driver | Windows encode path. Set `LUMIBAKE_FFMPEG` when PATH points at a newer build |
-| projectM preset tree | `LUMIBAKE_PRESET_DIR` |
-| Python 3 | Runs `scripts/bake-server.py`. The Windows installer skips the Microsoft Store `python` alias and prefers a real Python 3.12 install. |
+| Windows: `lumibake-win-Setup.exe` | Baker, tray, ffmpeg, presets, self-update |
+| Linux: Git clone plus `scripts/install-linux-baker.sh` | systemd user baker |
+| projectM preset tree | Bundled on Windows as `presets`. Linux uses `LUMIBAKE_PRESET_DIR` |
 
-The Windows baker is the `LumibakeBaker` service. It shows in the Services tab, starts with the machine, and runs with no console. WGL baking on the RTX 5090 host succeeded from Session 0 under LocalSystem. The service still needs the NVIDIA driver and the bake token.
+The Windows baker is the `LumibakeBaker` service. It shows in the Services tab, starts with the machine, and runs with no console. WGL baking on an RTX 5090 host succeeded from Session 0 under LocalSystem.
 
-A host that compiles keeps Visual Studio, CMake, projectM 4.2, and FreeType. A runtime-only host receives `lumibake.exe` plus DLLs from the compiler. Windows OpenSSH SFTP copies have truncated large files. Use `scp -O` for the binary, DLLs, ffmpeg, and presets.
+Service state on Windows lives in `%ProgramData%\lumibake-baker\`: `baker.env`, `nssm.exe`, `baker.log`, `baker.err.log`, and `jobs\`.
 
-Service state on Windows lives in `%ProgramData%\lumibake-baker\`: `baker.env`, `nssm.exe`, `baker.log`, `baker.err.log`, and `jobs\`. A leftover `%LOCALAPPDATA%\lumibake-baker\baker.env` is read once during migration. `LumibakeBakerUpdate` polls GitHub every 15 minutes with a hidden PowerShell window.
+## Linux rebuild from GitHub
 
-## Rebuild from GitHub
-
-1. Install the NVIDIA driver, Git, Python 3, and OpenSSH.
+1. Install the NVIDIA driver, Git, Python 3, CMake, and the EGL/GL/FreeType headers.
 2. Clone `https://github.com/heavygee/lumibake.git` and check out `main`.
-3. Restore ffmpeg and the preset tree. Copy them from a surviving baker with `scp -O` when that host still exists.
+3. Build with `scripts/build.sh`.
 4. Recover `LUMIBAKE_BAKE_TOKEN` from a remaining `baker.env` or from the client env. If every copy is gone, mint a new token and write it to every baker plus every client.
-5. Build on a compiler host (`scripts\build-windows.ps1` on Windows, `scripts/build.sh` on Linux).
-6. Install the service.
-
-Windows, from the clone root:
-
-```powershell
-$env:LUMIBAKE_BAKE_TOKEN = "<token>"
-powershell -File scripts/install-windows-baker.ps1 -FfmpegDir "<ffmpeg bin dir>" -PresetDir "<preset dir>"
-```
-
-Linux:
+5. Install the service:
 
 ```bash
 LUMIBAKE_BAKE_TOKEN=... bash scripts/install-linux-baker.sh
 ```
-
-The Windows installer writes `baker.env`, registers the `LumibakeBaker` service, creates the hidden update task, opens the bake port on the firewall, and starts the baker. The Linux installer writes a systemd user service and a 15-minute update timer.
-
-7. Copy the compiler runtime onto any host that cannot build, then restart that baker.
 
 ## Verify
 
@@ -68,9 +64,9 @@ curl -sS -m 5 http://<baker-host>:8766/healthz
 
 The reply should be `ok`. Then POST a short WAV to `/bake` with the bearer token and confirm the reply is `video/mp4` with an H.264 stream. A host that answers health but fails the bake stays out of the client ring.
 
-## GitHub updates
+## Updates
 
-Each host polls `origin/main` every fifteen minutes. A moved HEAD fast-forwards, rebuilds when the host can compile, and restarts the baker. A runtime-only host keeps the existing binary when CMake is absent.
+Windows installs check GitHub Releases through Velopack on tray startup, from Check for updates, and every 15 minutes while the tray is open. Linux hosts poll `origin/main` every fifteen minutes, rebuild, and restart the baker.
 
 ## Ring
 
@@ -78,4 +74,4 @@ Clients should try bakers in order and skip a host whose `/healthz` fails. Add a
 
 ## Rollback
 
-Stop the baker, restore the previous binary and DLLs, start the baker, and re-check `/healthz` plus a short bake. To take a host out of a client ring, drop its URL from the client env and restart the client. Windows logs are `%ProgramData%\lumibake-baker\baker.log`.
+On Windows, install the previous Setup.exe or let Velopack apply the previous full package, then re-check `/healthz` plus a short bake. To take a host out of a client ring, drop its URL from the client env and restart the client. Windows logs are `%ProgramData%\lumibake-baker\baker.log`.

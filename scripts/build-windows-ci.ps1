@@ -1,0 +1,103 @@
+# Build projectM 4.2, FreeType, and lumibake.exe on GitHub-hosted windows-latest.
+param(
+    [string]$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path,
+    [string]$WorkRoot = ""
+)
+
+$ErrorActionPreference = "Stop"
+if (-not $WorkRoot) { $WorkRoot = Join-Path $RepoRoot "artifacts\windows-deps" }
+New-Item -ItemType Directory -Force -Path $WorkRoot | Out-Null
+
+$ProjectMSha = "569b46e305eeb7c4c23ba09cd24a471c1e940d90"
+$ProjectMSrc = Join-Path $WorkRoot "projectm"
+$ProjectMInstall = Join-Path $WorkRoot "projectm-install"
+$FreetypePrefix = Join-Path $WorkRoot "freetype"
+
+function Invoke-Checked([string]$File, [string[]]$ArgList) {
+    & $File @ArgList
+    if ($LASTEXITCODE -ne 0) { throw "$File failed ($LASTEXITCODE)" }
+}
+
+if (-not (Test-Path (Join-Path $ProjectMInstall "include\projectM-4\projectM.h"))) {
+    if (-not (Test-Path (Join-Path $ProjectMSrc ".git"))) {
+        Invoke-Checked git @("clone", "--recursive", "https://github.com/projectM-visualizer/projectm.git", $ProjectMSrc)
+    }
+    Invoke-Checked git @("-C", $ProjectMSrc, "fetch", "--depth", "1", "origin", $ProjectMSha)
+    Invoke-Checked git @("-C", $ProjectMSrc, "checkout", "--force", $ProjectMSha)
+    Invoke-Checked git @("-C", $ProjectMSrc, "submodule", "update", "--init", "--recursive")
+    $pmBuild = Join-Path $ProjectMSrc "build"
+    Invoke-Checked cmake @(
+        "-S", $ProjectMSrc, "-B", $pmBuild,
+        "-G", "Visual Studio 18 2026", "-A", "x64",
+        "-DCMAKE_INSTALL_PREFIX=$ProjectMInstall",
+        "-DENABLE_SDL_UI=OFF",
+        "-DBUILD_TESTING=OFF"
+    )
+    Invoke-Checked cmake @("--build", $pmBuild, "--config", "Release")
+    Invoke-Checked cmake @("--install", $pmBuild, "--config", "Release")
+}
+
+if (-not (Test-Path (Join-Path $FreetypePrefix "include\freetype2\ft2build.h")) -and
+    -not (Test-Path (Join-Path $FreetypePrefix "include\ft2build.h"))) {
+    $vcpkg = $env:VCPKG_ROOT
+    if (-not $vcpkg) { $vcpkg = "C:\vcpkg" }
+    if (-not (Test-Path (Join-Path $vcpkg "vcpkg.exe"))) {
+        throw "vcpkg missing at $vcpkg"
+    }
+    Invoke-Checked (Join-Path $vcpkg "vcpkg.exe") @("install", "freetype:x64-windows")
+    $installed = Join-Path $vcpkg "installed\x64-windows"
+    New-Item -ItemType Directory -Force -Path $FreetypePrefix | Out-Null
+    Copy-Item (Join-Path $installed "include") (Join-Path $FreetypePrefix "include") -Recurse -Force
+    New-Item -ItemType Directory -Force -Path (Join-Path $FreetypePrefix "lib") | Out-Null
+    Copy-Item (Join-Path $installed "lib\freetype.lib") (Join-Path $FreetypePrefix "lib\freetype.lib") -Force
+    $dll = Join-Path $installed "bin\freetype.dll"
+    if (Test-Path $dll) {
+        New-Item -ItemType Directory -Force -Path (Join-Path $FreetypePrefix "bin") | Out-Null
+        Copy-Item $dll (Join-Path $FreetypePrefix "bin\freetype.dll") -Force
+    }
+}
+
+$env:PROJECTM4_ROOT = $ProjectMInstall
+$env:FREETYPE_ROOT = $FreetypePrefix
+$build = Join-Path $RepoRoot "build"
+Invoke-Checked cmake @(
+    "-S", $RepoRoot, "-B", $build,
+    "-G", "Visual Studio 18 2026", "-A", "x64",
+    "-DPROJECTM4_ROOT=$ProjectMInstall",
+    "-DFREETYPE_ROOT=$FreetypePrefix"
+)
+Invoke-Checked cmake @("--build", $build, "--config", "Release")
+
+$ffmpegZip = Join-Path $RepoRoot "artifacts\ffmpeg-7.1.1-essentials_build.zip"
+$ffmpegUrl = "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip"
+$ffmpegSha = "04861D3339C5EBE38B56C19A15CF2C0CC97F5DE4FA8910E4D47E5E6404E4A2D4"
+New-Item -ItemType Directory -Force -Path (Split-Path $ffmpegZip) | Out-Null
+if (-not (Test-Path $ffmpegZip)) {
+    Invoke-WebRequest -Uri $ffmpegUrl -OutFile $ffmpegZip -UseBasicParsing
+}
+$got = (Get-FileHash $ffmpegZip -Algorithm SHA256).Hash
+if ($got -ne $ffmpegSha) { throw "ffmpeg zip hash mismatch: $got" }
+$ffmpegExtract = Join-Path $RepoRoot "artifacts\ffmpeg-extract"
+if (-not (Test-Path $ffmpegExtract)) {
+    Expand-Archive -Path $ffmpegZip -DestinationPath $ffmpegExtract -Force
+}
+$ffmpegBin = Get-ChildItem $ffmpegExtract -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+if (-not $ffmpegBin) { throw "ffmpeg.exe missing from essentials zip" }
+$env:Path = "$($ffmpegBin.DirectoryName);" + $env:Path
+$env:LUMIBAKE_FFMPEG = $ffmpegBin.FullName
+
+Invoke-Checked ctest @("--test-dir", $build, "-C", "Release", "--output-on-failure")
+
+$release = Join-Path $build "Release"
+if (-not (Test-Path (Join-Path $release "lumibake.exe"))) {
+    throw "lumibake.exe missing after Windows build"
+}
+$dllSrc = Join-Path $ProjectMInstall "bin\projectM-4.dll"
+if (Test-Path $dllSrc) {
+    Copy-Item $dllSrc (Join-Path $release "projectM-4.dll") -Force
+}
+$ftDll = Join-Path $FreetypePrefix "bin\freetype.dll"
+if (Test-Path $ftDll) {
+    Copy-Item $ftDll (Join-Path $release "freetype.dll") -Force
+}
+Write-Host "Windows baker built at $release\lumibake.exe"

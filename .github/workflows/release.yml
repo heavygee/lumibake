@@ -13,8 +13,11 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  decide:
     runs-on: ubuntu-latest
+    outputs:
+      ship: ${{ steps.ver.outputs.ship }}
+      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,15 +51,67 @@ jobs:
           else
             echo "ship=false" >> "$GITHUB_OUTPUT"
           fi
-      - name: Publish GitHub Release
-        if: steps.ver.outputs.ship == 'true'
+
+  windows-release:
+    needs: decide
+    if: needs.decide.outputs.ship == 'true'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: artifacts/windows-deps
+          key: windows-deps-569b46e-freetype-v1
+      - name: Stamp app version
+        shell: pwsh
+        run: |
+          $path = "windows/lumibake_app/__init__.py"
+          $text = Get-Content $path -Raw
+          $text = [regex]::Replace($text, 'APP_VERSION = "[^"]+"', 'APP_VERSION = "${{ needs.decide.outputs.version }}"')
+          Set-Content -Path $path -Value $text -NoNewline
+      - name: Build Windows baker
+        shell: pwsh
+        run: ./scripts/build-windows-ci.ps1
+      - name: Install vpk
+        shell: pwsh
+        run: dotnet tool install -g vpk --version 1.2.161
+      - name: Download previous Velopack release
+        shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.ver.outputs.version }}
         run: |
-          set -euo pipefail
-          if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            echo "Release v${VERSION} already exists"
-            exit 0
-          fi
-          gh release create "v${VERSION}" --title "v${VERSION}" --generate-notes
+          New-Item -ItemType Directory -Force -Path artifacts/velopack | Out-Null
+          vpk download github --repoUrl "https://github.com/${{ github.repository }}" --token "$env:GH_TOKEN" --outputDir artifacts/velopack
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "No previous Velopack release to download; packing a full installer only."
+          }
+      - name: Pack Velopack installer
+        shell: pwsh
+        run: ./scripts/build-velopack.ps1 -Version "${{ needs.decide.outputs.version }}" -SkipToolInstall
+      - name: Require Setup.exe
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "artifacts/velopack/lumibake-win-Setup.exe")) {
+            throw "lumibake-win-Setup.exe missing"
+          }
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v${{ needs.decide.outputs.version }}"
+          vpk upload github `
+            --repoUrl "https://github.com/${{ github.repository }}" `
+            --token "$env:GH_TOKEN" `
+            --outputDir artifacts/velopack `
+            --tag $tag `
+            --releaseName $tag `
+            --targetCommitish ${{ github.sha }} `
+            --publish
+          gh release upload $tag artifacts/velopack/lumibake-win-Setup.exe --clobber
