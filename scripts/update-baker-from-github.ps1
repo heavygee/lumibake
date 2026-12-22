@@ -1,4 +1,4 @@
-# Pull the latest lumibake main from GitHub and restart the Windows baker.
+# Pull the latest lumibake main from GitHub and restart the Windows baker service.
 param(
     [string]$RepoRoot = ""
 )
@@ -11,24 +11,38 @@ git fetch origin main
 if ($LASTEXITCODE -ne 0) { throw "git fetch failed" }
 $local = (git rev-parse HEAD).Trim()
 $remote = (git rev-parse origin/main).Trim()
-if ($local -eq $remote) {
-    Write-Output "baker already at $local"
-    exit 0
+$moved = $local -ne $remote
+
+if ($moved) {
+    git checkout main
+    git pull --ff-only origin main
+    if ($LASTEXITCODE -ne 0) { throw "git pull failed" }
+
+    $build = Join-Path $RepoRoot "scripts\build-windows.ps1"
+    $cmake = Get-Command cmake -ErrorAction SilentlyContinue
+    if ((Test-Path $build) -and $cmake) {
+        powershell.exe -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File $build
+        if ($LASTEXITCODE -ne 0) { throw "windows rebuild failed" }
+    } else {
+        Write-Output "runtime host; keeping existing lumibake.exe"
+    }
 }
 
-git checkout main
-git pull --ff-only origin main
-if ($LASTEXITCODE -ne 0) { throw "git pull failed" }
+$install = Join-Path $RepoRoot "scripts\install-windows-baker.ps1"
+$svc = Get-Service -Name "LumibakeBaker" -ErrorAction SilentlyContinue
+$legacy = $false
+cmd /c "schtasks /Query /TN LumibakeBaker >nul 2>&1" | Out-Null
+if ($LASTEXITCODE -eq 0) { $legacy = $true }
 
-$build = Join-Path $RepoRoot "scripts\build-windows.ps1"
-$cmake = Get-Command cmake -ErrorAction SilentlyContinue
-if ((Test-Path $build) -and $cmake) {
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File $build
-    if ($LASTEXITCODE -ne 0) { throw "windows rebuild failed" }
+if (-not $svc -or $legacy) {
+    & $install -RepoRoot $RepoRoot
+    if ($LASTEXITCODE -ne 0) { throw "windows service migrate failed" }
+} elseif ($moved) {
+    Restart-Service -Name "LumibakeBaker" -Force
+}
+
+if ($moved) {
+    Write-Output "baker updated to $(git rev-parse --short HEAD)"
 } else {
-    Write-Output "runtime host; keeping existing lumibake.exe"
+    Write-Output "baker already at $local"
 }
-
-schtasks /End /TN "LumibakeBaker" | Out-Null
-schtasks /Run /TN "LumibakeBaker" | Out-Null
-Write-Output "baker updated to $(git rev-parse --short HEAD)"

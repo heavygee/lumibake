@@ -43,5 +43,5 @@ if ls "$STAGE"/*.dll >/dev/null 2>&1; then
     "${TEEMO_HOST}:${TEEMO_REPO}/build/Release/"
 fi
 
-ssh_teemo "schtasks /End /TN LumibakeBaker & schtasks /Run /TN LumibakeBaker"
+ssh_teemo "powershell.exe -NoProfile -WindowStyle Hidden -Command \"Restart-Service -Name LumibakeBaker -Force\""
 echo "estate bakers synced from Win10 runtime"
