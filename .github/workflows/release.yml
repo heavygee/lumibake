@@ -112,6 +112,9 @@ jobs:
           )) {
             if (-not (Test-Path $needed)) { throw "$needed missing from publish dir" }
           }
+      - name: Smoke packaged baker healthz
+        shell: pwsh
+        run: ./scripts/smoke-windows-packaged-baker.ps1
       - name: Publish GitHub Release
         shell: pwsh
         env:

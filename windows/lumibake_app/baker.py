@@ -2,13 +2,30 @@
 
 from __future__ import annotations
 
+import email.parser
+import email.policy
+import http.server
 import os
 import runpy
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from .envfile import apply_env_file, default_env_path
 from .layout import app_root
+
+# bake-server.py is loaded later with runpy. Keep its stdlib imports visible to
+# PyInstaller so the frozen tray can serve /healthz.
+_BAKE_SERVER_STDLIB = (
+    email.parser,
+    email.policy,
+    http.server,
+    shutil,
+    subprocess,
+    tempfile,
+)
 
 
 def _server_script() -> Path:
