@@ -31,6 +31,9 @@ jobs:
         run: ./bin/lumibake --help
       - name: Baker service contract
         run: python3 tests/test_bake_server.py
+      - name: Windows baker Python resolver
+        shell: pwsh
+        run: ./tests/test_resolve_baker_python.ps1
 
   shellcheck:
     runs-on: ubuntu-latest

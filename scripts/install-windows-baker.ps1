@@ -13,11 +13,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 if (-not $RepoRoot) { $RepoRoot = Split-Path -Parent $PSScriptRoot }
-if (-not $Python) {
-    $py = Get-Command python -ErrorAction SilentlyContinue
-    if (-not $py) { throw "python is required for the baker service" }
-    $Python = $py.Source
-}
+. (Join-Path $PSScriptRoot "resolve-baker-python.ps1")
 
 $State = Join-Path $env:ProgramData "lumibake-baker"
 New-Item -ItemType Directory -Force -Path $State | Out-Null
@@ -52,7 +48,7 @@ if (-not $Bin) {
     $Bin = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 if (-not $Bin -or -not (Test-Path $Bin)) { throw "lumibake.exe not found" }
-if (-not $Python -and $existing["PYTHON"]) { $Python = $existing["PYTHON"] }
+$Python = Resolve-BakerPython -Requested $Python -Existing $existing["PYTHON"]
 if (-not $FfmpegDir -and $existing["LUMIBAKE_FFMPEG"]) {
     $FfmpegDir = Split-Path -Parent $existing["LUMIBAKE_FFMPEG"]
 }
