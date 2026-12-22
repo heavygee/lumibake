@@ -8,7 +8,7 @@ Audio in, baked MilkDrop visuals out. lumibake renders projectM presets on an NV
 
 The name is the job: bake the light from the track, faster than realtime.
 
-A GPU host can run the same baker as a LAN service. Rebuild after a wipe from [docs/baker-service.md](docs/baker-service.md).
+A GPU host can run the same baker as a LAN service. On Windows, download **lumibake-win-Setup.exe** from [Releases](https://github.com/heavygee/lumibake/releases). That installer is the supported path. Rebuild notes live in [docs/baker-service.md](docs/baker-service.md).
 
 Contributing · [Security](SECURITY.md) · [Support](SUPPORT.md) · [Docs](https://heavygee.github.io/lumibake/) · [Changelog](CHANGELOG.md)
 
@@ -44,7 +44,9 @@ bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include -DP
 
 The baker needs the host NVIDIA driver, projectM presets, and NVENC.
 
-On Windows, build with Visual Studio 2026, projectM 4.2, and FreeType. NVIDIA documents OpenGL NVENC as Linux-only, so the Windows baker opens a WGL context and encodes through ffmpeg `h264_nvenc`. Use an ffmpeg whose NVENC API matches the installed driver. This host's driver 576.88 needs ffmpeg 7.1.x; set `LUMIBAKE_FFMPEG` when PATH points at a newer build.
+On Windows, install **lumibake-win-Setup.exe** from [GitHub Releases](https://github.com/heavygee/lumibake/releases). The package includes `lumibake.exe`, projectM, FreeType, ffmpeg 7.1.1, and the Cream of the Crop presets. After install, lumibake appears in the system tray with Start baker, Stop baker, and Check for updates. The `LumibakeBaker` service keeps baking after logoff. The host still needs an NVIDIA driver with NVENC.
+
+Developers can still build with Visual Studio 2026, projectM 4.2, and FreeType. NVIDIA documents OpenGL NVENC as Linux-only, so the Windows baker opens a WGL context and encodes through ffmpeg `h264_nvenc`.
 
 ```powershell
 powershell -File scripts\build-windows.ps1
@@ -82,7 +84,7 @@ cmake --build /tmp/lumibake-ci
 ctest --test-dir /tmp/lumibake-ci --output-on-failure
 ```
 
-GPU bake is a host burn, not a GitHub runner job. The baker links projectM 4.2 and NVENC, which GitHub CI images do not provide.
+GPU bake is a host burn. GitHub-hosted `windows-latest` compiles the baker and packs `lumibake-win-Setup.exe`. The NVIDIA encode still runs on the installed GPU host.
 
 ### Metronome sync test
 

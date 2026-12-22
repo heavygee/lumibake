@@ -111,6 +111,12 @@ if(LUMIBAKE_BUILD_BAKER)
           "${PROJECTM4_ROOT}/bin/projectM-4.dll"
           "$<TARGET_FILE_DIR:lumibake>")
     endif()
+    if(FREETYPE_ROOT AND EXISTS "${FREETYPE_ROOT}/bin/freetype.dll")
+      add_custom_command(TARGET lumibake POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+          "${FREETYPE_ROOT}/bin/freetype.dll"
+          "$<TARGET_FILE_DIR:lumibake>")
+    endif()
   else()
     find_package(PkgConfig REQUIRED)
     pkg_check_modules(FREETYPE REQUIRED freetype2)
