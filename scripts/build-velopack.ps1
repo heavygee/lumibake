@@ -1,7 +1,7 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-  Pack the Windows baker as a Velopack Setup.exe with self-update packages.
+  Pack the Windows baker as a Velopack MSI wizard and Setup.exe with self-update packages.
 #>
 param(
     [string]$Version = "",
@@ -48,6 +48,12 @@ $ffmpegDest = Join-Path $publishDir "ffmpeg"
 New-Item -ItemType Directory -Force -Path $ffmpegDest | Out-Null
 Copy-Item $ffmpegBin.FullName (Join-Path $ffmpegDest "ffmpeg.exe") -Force
 Copy-Item (Join-Path $ffmpegBin.DirectoryName "ffprobe.exe") (Join-Path $ffmpegDest "ffprobe.exe") -Force
+$ffmpegRoot = $ffmpegBin.Directory.Parent.FullName
+foreach ($notice in @("LICENSE", "README.txt")) {
+    $src = Join-Path $ffmpegRoot $notice
+    if (-not (Test-Path $src)) { throw "ffmpeg zip missing $notice" }
+    Copy-Item $src (Join-Path $ffmpegDest $notice) -Force
+}
 
 $presetSrc = Join-Path $RepoRoot "artifacts\presets-cream-of-the-crop"
 $presetSha = "0180df21f5e0bd39b9060cc5de420ed2f1f9e509"
@@ -123,6 +129,35 @@ if (-not (Get-ChildItem (Join-Path $publishDir "presets") -Recurse -Filter "*.mi
     throw "bundled presets missing"
 }
 
+Copy-Item (Join-Path $RepoRoot "LICENSE") (Join-Path $publishDir "LICENSE") -Force
+Copy-Item (Join-Path $RepoRoot "THIRD-PARTY-NOTICES.md") (Join-Path $publishDir "THIRD-PARTY-NOTICES.md") -Force
+$licenseSrc = Join-Path $RepoRoot "licenses"
+$licenseDest = Join-Path $publishDir "licenses"
+if (Test-Path $licenseDest) { Remove-Item $licenseDest -Recurse -Force }
+Copy-Item $licenseSrc $licenseDest -Recurse -Force
+foreach ($needed in @(
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "licenses\LGPL-2.1.txt",
+    "licenses\LGPL-3.0.txt",
+    "licenses\GPL-3.0.txt",
+    "licenses\FTL.TXT",
+    "licenses\CREAM-OF-THE-CROP.txt",
+    "licenses\PYINSTALLER-COPYING.txt",
+    "licenses\PILLOW-LICENSE.txt",
+    "licenses\PYTHON-LICENSE.txt",
+    "licenses\VELOPACK-LICENSE.txt",
+    "licenses\HLSLPARSER-LICENSE.txt",
+    "licenses\PROJECTM-EVAL-LICENSE.txt",
+    "licenses\GLM-LICENSE.txt",
+    "licenses\STB-IMAGE-LICENSE.txt",
+    "licenses\APACHE-2.0.txt",
+    "ffmpeg\LICENSE",
+    "ffmpeg\README.txt"
+)) {
+    if (-not (Test-Path (Join-Path $publishDir $needed))) { throw "license payload missing: $needed" }
+}
+
 if (-not $SkipToolInstall) {
     dotnet tool update -g vpk --version $VpkVersion
     if ($LASTEXITCODE -ne 0) {
@@ -142,6 +177,10 @@ $packArgs = @(
     "--runtime", "win-x64",
     "--framework", "vcredist145-x64",
     "--icon", $icon,
+    "--msi",
+    "--msiVersion", "$Version.0",
+    "--instLocation", "PerUser",
+    "--instLicense", (Join-Path $RepoRoot "packaging\INSTALL-LICENSE.md"),
     "--outputDir", $velopackOut
 )
 if ($ReleaseNotesPath -and (Test-Path $ReleaseNotesPath)) {
@@ -156,9 +195,18 @@ $wanted = Join-Path $velopackOut "lumibake-win-Setup.exe"
 if ($setup.Name -ne "lumibake-win-Setup.exe") {
     Copy-Item $setup.FullName $wanted -Force
 }
+$msi = Get-ChildItem $velopackOut -Filter "*.msi" | Select-Object -First 1
+if (-not $msi) { throw "Velopack MSI wizard missing" }
+$wantedMsi = Join-Path $velopackOut "lumibake-win.msi"
+if ($msi.Name -ne "lumibake-win.msi") {
+    Copy-Item $msi.FullName $wantedMsi -Force
+}
 Get-ChildItem $velopackOut | ForEach-Object {
     Write-Host "Built $($_.FullName) ($([math]::Round($_.Length/1MB,1)) MB)"
 }
 if (-not (Test-Path $wanted) -and -not (Test-Path (Join-Path $velopackOut "lumibake-win-Setup.exe"))) {
     throw "lumibake-win-Setup.exe missing"
+}
+if (-not (Test-Path $wantedMsi) -and -not (Test-Path (Join-Path $velopackOut "lumibake-win.msi"))) {
+    throw "lumibake-win.msi missing"
 }

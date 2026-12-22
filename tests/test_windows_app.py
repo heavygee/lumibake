@@ -162,6 +162,8 @@ class PackScriptTests(unittest.TestCase):
         self.assertIn("nssm.exe", script)
         self.assertIn("vcredist145-x64", script)
         self.assertIn("Setup.exe", script)
+        self.assertIn("--msi", script)
+        self.assertIn("lumibake-win.msi", script)
         self.assertNotIn('--name Lumibake "', script)
         self.assertIn("--name LumibakeTray", script)
 
@@ -169,6 +171,7 @@ class PackScriptTests(unittest.TestCase):
         workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
         self.assertIn("windows-latest", workflow)
         self.assertIn("lumibake-win-Setup.exe", workflow)
+        self.assertIn("lumibake-win.msi", workflow)
         self.assertIn("vpk", workflow)
 
 

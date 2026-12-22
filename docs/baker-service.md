@@ -19,13 +19,13 @@ The process refuses to start when `LUMIBAKE_BAKE_TOKEN` is empty. Store the toke
 
 ## Windows install
 
-Download **lumibake-win-Setup.exe** from [GitHub Releases](https://github.com/heavygee/lumibake/releases) and run it. Silent install:
+Download **lumibake-win.msi** from [GitHub Releases](https://github.com/heavygee/lumibake/releases) and run the wizard. The wizard shows the MIT license. Velopack's MSI path does not bootstrap the Visual C++ runtime. If `lumibake.exe` fails to start after the wizard, run Setup.exe once. Silent and Visual C++ bootstrap install:
 
 ```powershell
 .\lumibake-win-Setup.exe --silent
 ```
 
-The installer writes the baker, DLLs, ffmpeg, presets, and NSSM under the Velopack install dir and starts the tray app. Windows asks for elevation once so lumibake can register the `LumibakeBaker` service and open TCP 8766. Right-click the tray icon to start or stop the baker, or to check for updates. The tray also checks GitHub Releases every 15 minutes.
+The installer writes the baker, DLLs, ffmpeg, presets, NSSM, `LICENSE`, `THIRD-PARTY-NOTICES.md`, and `licenses\` under the Velopack install dir and starts the tray app. Windows asks for elevation once so lumibake can register the `LumibakeBaker` service and open TCP 8766. Right-click the tray icon to start or stop the baker, or to check for updates. The tray also checks GitHub Releases every 15 minutes.
 
 A fresh install reuses `%ProgramData%\lumibake-baker\baker.env` when that file already holds `LUMIBAKE_BAKE_TOKEN`. Otherwise it mints a token and writes it there. Copy that token into the client env.
 
@@ -36,7 +36,7 @@ The Windows host still needs an NVIDIA driver with NVENC. Visual Studio, a git c
 | Item | Role |
 | --- | --- |
 | NVIDIA driver with NVENC | Encode |
-| Windows: `lumibake-win-Setup.exe` | Baker, tray, ffmpeg, presets, self-update |
+| Windows: `lumibake-win.msi` wizard, or `lumibake-win-Setup.exe` for silent/bootstrap | Baker, tray, ffmpeg, presets, self-update |
 | Linux: Git clone plus `scripts/install-linux-baker.sh` | systemd user baker |
 | projectM preset tree | Bundled on Windows as `presets`. Linux uses `LUMIBAKE_PRESET_DIR` |
 
@@ -74,4 +74,4 @@ Clients should try bakers in order and skip a host whose `/healthz` fails. Add a
 
 ## Rollback
 
-On Windows, install the previous Setup.exe or let Velopack apply the previous full package, then re-check `/healthz` plus a short bake. To take a host out of a client ring, drop its URL from the client env and restart the client. Windows logs are `%ProgramData%\lumibake-baker\baker.log`.
+On Windows, install the previous MSI or Setup.exe, or let Velopack apply the previous full package, then re-check `/healthz` plus a short bake. To take a host out of a client ring, drop its URL from the client env and restart the client. Windows logs are `%ProgramData%\lumibake-baker\baker.log`.

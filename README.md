@@ -8,7 +8,7 @@ Audio in, baked MilkDrop visuals out. lumibake renders projectM presets on an NV
 
 The name is the job: bake the light from the track, faster than realtime.
 
-A GPU host can run the same baker as a LAN service. On Windows, download **lumibake-win-Setup.exe** from [Releases](https://github.com/heavygee/lumibake/releases). That installer is the supported path. Rebuild notes live in [docs/baker-service.md](docs/baker-service.md).
+A GPU host can run the same baker as a LAN service. On Windows, download **lumibake-win.msi** from [Releases](https://github.com/heavygee/lumibake/releases) and run the wizard. If `lumibake.exe` then fails to start, run **lumibake-win-Setup.exe** once; that installer bootstraps the Visual C++ runtime. Setup.exe is also the silent installer. Rebuild notes live in [docs/baker-service.md](docs/baker-service.md).
 
 Contributing · [Security](SECURITY.md) · [Support](SUPPORT.md) · [Docs](https://heavygee.github.io/lumibake/) · [Changelog](CHANGELOG.md)
 
@@ -44,7 +44,7 @@ bash scripts/build.sh -DNVENC_INCLUDE_DIR=/tmp/nv-codec-headers-13.0/include -DP
 
 The baker needs the host NVIDIA driver, projectM presets, and NVENC.
 
-On Windows, install **lumibake-win-Setup.exe** from [GitHub Releases](https://github.com/heavygee/lumibake/releases). The package includes `lumibake.exe`, projectM, FreeType, ffmpeg 7.1.1, and the Cream of the Crop presets. After install, lumibake appears in the system tray with Start baker, Stop baker, and Check for updates. The `LumibakeBaker` service keeps baking after logoff. The host still needs an NVIDIA driver with NVENC.
+On Windows, run **lumibake-win.msi** from [GitHub Releases](https://github.com/heavygee/lumibake/releases). The wizard shows the MIT license, then installs `lumibake.exe`, projectM, FreeType, ffmpeg 7.1.1, Cream of the Crop presets, and the license notices. After install, lumibake appears in the system tray with Start baker, Stop baker, and Check for updates. The `LumibakeBaker` service keeps baking after logoff. **lumibake-win-Setup.exe** is the silent installer and the path that bootstraps the Visual C++ runtime. The host still needs an NVIDIA driver with NVENC.
 
 Developers can still build with Visual Studio 2026, projectM 4.2, and FreeType. NVIDIA documents OpenGL NVENC as Linux-only, so the Windows baker opens a WGL context and encodes through ffmpeg `h264_nvenc`.
 
@@ -84,7 +84,7 @@ cmake --build /tmp/lumibake-ci
 ctest --test-dir /tmp/lumibake-ci --output-on-failure
 ```
 
-GPU bake is a host burn. GitHub-hosted `windows-latest` compiles the baker and packs `lumibake-win-Setup.exe`. The NVIDIA encode still runs on the installed GPU host.
+GPU bake is a host burn. GitHub-hosted `windows-latest` compiles the baker and packs `lumibake-win.msi` plus `lumibake-win-Setup.exe`. The NVIDIA encode still runs on the installed GPU host.
 
 ### Metronome sync test
 
@@ -119,4 +119,8 @@ SNR is peak over median absolute deviation across the 30 phase bins; under about
 - [CHANGELOG.md](CHANGELOG.md)
 - [REPO_SETTINGS.md](REPO_SETTINGS.md)
 
-libprojectM is LGPL. This repo's own code is MIT.
+## License and credits
+
+lumibake's own code is MIT. See [LICENSE](LICENSE).
+
+The Windows package redistributes projectM (LGPL-2.1), FreeType, Cream of the Crop presets, Gyan ffmpeg 7.1.1 (GPLv3), NSSM, Velopack, and the tray Python stack. Credits, corresponding source, and license texts are in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) and [licenses/](licenses/). The MSI wizard shows the MIT license, and the installed payload keeps those notice files.

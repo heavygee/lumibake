@@ -25,6 +25,7 @@ nav:
   - Home: index.md
   - Architecture: architecture.md
   - Bake limits: bake-limits.md
+  - Baker service: baker-service.md
   - SOTA notes: SOTA.md
 
 markdown_extensions:
