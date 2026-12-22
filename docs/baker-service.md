@@ -26,7 +26,7 @@ The process refuses to start when `LUMIBAKE_BAKE_TOKEN` is empty. Store the toke
 | `lumibake` binary | Windows: `build\Release\lumibake.exe`. Linux: `bin/lumibake` |
 | ffmpeg whose NVENC API matches the driver | Windows encode path. Set `LUMIBAKE_FFMPEG` when PATH points at a newer build |
 | projectM preset tree | `LUMIBAKE_PRESET_DIR` |
-| Python 3 | Runs `scripts/bake-server.py` |
+| Python 3 | Runs `scripts/bake-server.py`. The Windows installer skips the Microsoft Store `python` alias and prefers a real Python 3.12 install. |
 
 The Windows baker is the `LumibakeBaker` service. It shows in the Services tab, starts with the machine, and runs with no console. WGL baking on the RTX 5090 host succeeded from Session 0 under LocalSystem. The service still needs the NVIDIA driver and the bake token.
 
