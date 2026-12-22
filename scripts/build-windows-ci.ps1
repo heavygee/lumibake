@@ -13,8 +13,8 @@ $ProjectMSrc = Join-Path $WorkRoot "projectm"
 $ProjectMInstall = Join-Path $WorkRoot "projectm-install"
 $FreetypePrefix = Join-Path $WorkRoot "freetype"
 
-function Invoke-Checked([string]$File, [string[]]$Args) {
-    & $File @Args
+function Invoke-Checked([string]$File, [string[]]$ArgList) {
+    & $File @ArgList
     if ($LASTEXITCODE -ne 0) { throw "$File failed ($LASTEXITCODE)" }
 }
 
