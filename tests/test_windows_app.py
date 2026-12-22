@@ -202,6 +202,11 @@ class PackScriptTests(unittest.TestCase):
         for needle in ("libpng16.dll", "brotlidec.dll", "brotlicommon.dll", "bz2.dll"):
             self.assertIn(needle, build)
             self.assertIn(needle, pack)
+        self.assertIn("freetype-freetype-VER-2-15-0.tar.gz", build)
+        self.assertIn(
+            "ee8e234a8cf13b89698480e4805516ace966d94ffa8054825ba3bc3f28069fba51a7939b7ec3e99ec6cbb18519be5b74840f16faefcf58eff24911f777866905",
+            build,
+        )
         self.assertIn("lumibake.exe", smoke)
         self.assertIn("usage: lumibake", smoke)
         self.assertIn("exit 0", smoke)
