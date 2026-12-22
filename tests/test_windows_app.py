@@ -204,6 +204,7 @@ class PackScriptTests(unittest.TestCase):
             self.assertIn(needle, pack)
         self.assertIn("lumibake.exe", smoke)
         self.assertIn("usage: lumibake", smoke)
+        self.assertIn("exit 0", smoke)
 
 
 if __name__ == "__main__":
