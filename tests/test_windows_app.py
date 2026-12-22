@@ -174,6 +174,25 @@ class PackScriptTests(unittest.TestCase):
         self.assertIn("lumibake-win.msi", workflow)
         self.assertIn("vpk", workflow)
 
+    def test_packaged_baker_bundles_stdlib_used_by_bake_server(self) -> None:
+        baker = (ROOT / "windows" / "lumibake_app" / "baker.py").read_text(encoding="utf-8")
+        script = (ROOT / "scripts" / "build-velopack.ps1").read_text(encoding="utf-8")
+        for needle in ("http.server", "email.parser", "email.policy"):
+            self.assertIn(needle, baker)
+            self.assertIn(needle, script)
+
+    def test_windows_pack_smokes_packaged_baker_healthz(self) -> None:
+        smoke = ROOT / "scripts" / "smoke-windows-packaged-baker.ps1"
+        self.assertTrue(smoke.is_file())
+        body = smoke.read_text(encoding="utf-8")
+        self.assertIn("LumibakeTray.exe", body)
+        self.assertIn("--baker", body)
+        self.assertIn("/healthz", body)
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        release = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        self.assertIn("smoke-windows-packaged-baker.ps1", ci)
+        self.assertIn("smoke-windows-packaged-baker.ps1", release)
+
 
 if __name__ == "__main__":
     unittest.main()

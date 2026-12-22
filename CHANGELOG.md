@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Bundle the stdlib modules `bake-server.py` imports into the frozen Windows tray so `LumibakeTray.exe --baker` can serve `/healthz`.
 - Bundle Windows installer licenses, third-party notices, and credits for projectM, FreeType, presets, ffmpeg, NSSM, Velopack, and the tray Python stack.
 - Ship a Windows MSI wizard, `lumibake-win.msi`, with a license page, plus `lumibake-win-Setup.exe` for silent and Visual C++ bootstrap installs, tray Start/Stop, and GitHub Releases self-update.
 - Skip the Microsoft Store python alias when installing the Windows baker service, and reuse a real saved `PYTHON` path.
