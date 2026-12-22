@@ -29,6 +29,17 @@ Copy-Item $baker (Join-Path $publishDir "lumibake.exe") -Force
 Get-ChildItem $releaseDir -Filter "*.dll" | ForEach-Object {
     Copy-Item $_.FullName (Join-Path $publishDir $_.Name) -Force
 }
+foreach ($neededDll in @("libpng16.dll", "brotlidec.dll", "brotlicommon.dll")) {
+    if (-not (Test-Path (Join-Path $publishDir $neededDll))) {
+        throw "$neededDll missing from publish dir"
+    }
+}
+if (-not ((Test-Path (Join-Path $publishDir "libz.dll")) -or (Test-Path (Join-Path $publishDir "zlib1.dll")))) {
+    throw "zlib runtime DLL missing from publish dir"
+}
+if (-not ((Test-Path (Join-Path $publishDir "bz2.dll")) -or (Test-Path (Join-Path $publishDir "libbz2.dll")))) {
+    throw "bzip2 runtime DLL missing from publish dir"
+}
 
 $ffmpegZip = Join-Path $RepoRoot "artifacts\ffmpeg-7.1.1-essentials_build.zip"
 $ffmpegUrl = "https://github.com/GyanD/codexffmpeg/releases/download/7.1.1/ffmpeg-7.1.1-essentials_build.zip"
@@ -158,6 +169,10 @@ foreach ($needed in @(
     "licenses\GLM-LICENSE.txt",
     "licenses\STB-IMAGE-LICENSE.txt",
     "licenses\APACHE-2.0.txt",
+    "licenses\ZLIB-LICENSE.txt",
+    "licenses\LIBPNG-LICENSE.txt",
+    "licenses\BZIP2-LICENSE.txt",
+    "licenses\BROTLI-LICENSE.txt",
     "ffmpeg\LICENSE",
     "ffmpeg\README.txt"
 )) {

@@ -18,6 +18,12 @@ $tray = Join-Path $PublishDir "LumibakeTray.exe"
 $bin = Join-Path $PublishDir "lumibake.exe"
 if (-not (Test-Path $tray)) { throw "LumibakeTray.exe missing: $tray" }
 if (-not (Test-Path $bin)) { throw "lumibake.exe missing: $bin" }
+$usage = & $bin 2>&1 | Out-String
+$usageExit = $LASTEXITCODE
+Write-Host "packaged lumibake.exe usage exit $usageExit"
+if ($usage -notmatch "usage: lumibake") {
+    throw "packaged lumibake.exe did not start far enough to print usage (exit $usageExit):`n$usage"
+}
 
 $state = Join-Path $env:TEMP "lumibake-packaged-baker-smoke"
 if (Test-Path $state) { Remove-Item $state -Recurse -Force }
@@ -74,3 +80,7 @@ try {
         Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
     }
 }
+# GitHub pwsh appends `exit $LASTEXITCODE`. lumibake.exe usage exits non-zero.
+exit 0
+
+

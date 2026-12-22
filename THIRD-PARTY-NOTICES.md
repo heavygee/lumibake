@@ -33,6 +33,15 @@ Portions of this software are copyright (c) The FreeType Project (www.freetype.o
 - Text: [licenses/FTL.TXT](licenses/FTL.TXT)
 - The Windows baker also ships `freetype.dll`.
 
+The vcpkg FreeType build also redistributes these runtime DLLs next to `lumibake.exe`:
+
+| Component | License | Credit |
+| --- | --- | --- |
+| zlib | zlib License | Jean-loup Gailly and Mark Adler. [licenses/ZLIB-LICENSE.txt](licenses/ZLIB-LICENSE.txt) |
+| libpng | PNG Reference Library License | [licenses/LIBPNG-LICENSE.txt](licenses/LIBPNG-LICENSE.txt) |
+| bzip2 | BSD-style bzip2 license | Julian Seward. [licenses/BZIP2-LICENSE.txt](licenses/BZIP2-LICENSE.txt) |
+| brotli | MIT | The Brotli Authors. [licenses/BROTLI-LICENSE.txt](licenses/BROTLI-LICENSE.txt) |
+
 ## Cream of the Crop presets
 
 Jason Fletcher's curated MilkDrop preset pack, maintained with projectM.

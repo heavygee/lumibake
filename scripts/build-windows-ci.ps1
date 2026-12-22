@@ -18,6 +18,31 @@ function Invoke-Checked([string]$File, [string[]]$ArgList) {
     if ($LASTEXITCODE -ne 0) { throw "$File failed ($LASTEXITCODE)" }
 }
 
+function Save-HashedDownload([string]$Url, [string]$Dest, [string]$Sha512) {
+    $want = $Sha512.ToLowerInvariant()
+    if (Test-Path $Dest) {
+        $got = (Get-FileHash $Dest -Algorithm SHA512).Hash.ToLowerInvariant()
+        if ($got -eq $want) { return }
+        Remove-Item $Dest -Force
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path $Dest) | Out-Null
+    $partial = "$Dest.partial"
+    for ($attempt = 1; $attempt -le 8; $attempt++) {
+        try {
+            if (Test-Path $partial) { Remove-Item $partial -Force }
+            Invoke-WebRequest -Uri $Url -OutFile $partial -UseBasicParsing
+            $got = (Get-FileHash $partial -Algorithm SHA512).Hash.ToLowerInvariant()
+            if ($got -ne $want) { throw "hash mismatch $got" }
+            Move-Item $partial $Dest -Force
+            return
+        } catch {
+            Write-Host "download attempt $attempt failed for $Url : $_"
+            Start-Sleep -Seconds ([Math]::Min(30, $attempt * $attempt * 2))
+        }
+    }
+    throw "download failed after retries: $Url"
+}
+
 if (-not (Test-Path (Join-Path $ProjectMInstall "include\projectM-4\projectM.h"))) {
     if (-not (Test-Path (Join-Path $ProjectMSrc ".git"))) {
         Invoke-Checked git @("clone", "--recursive", "https://github.com/projectM-visualizer/projectm.git", $ProjectMSrc)
@@ -44,7 +69,29 @@ if (-not (Test-Path (Join-Path $FreetypePrefix "include\freetype2\ft2build.h")) 
     if (-not (Test-Path (Join-Path $vcpkg "vcpkg.exe"))) {
         throw "vcpkg missing at $vcpkg"
     }
-    Invoke-Checked (Join-Path $vcpkg "vcpkg.exe") @("install", "freetype:x64-windows")
+    $ftName = "freetype-freetype-VER-2-15-0.tar.gz"
+    $ftUrl = "https://gitlab.freedesktop.org/freetype/freetype/-/archive/VER-2-15-0/freetype-VER-2-15-0.tar.gz"
+    $ftSha = "ee8e234a8cf13b89698480e4805516ace966d94ffa8054825ba3bc3f28069fba51a7939b7ec3e99ec6cbb18519be5b74840f16faefcf58eff24911f777866905"
+    $vendoredTar = Join-Path $RepoRoot "packaging\$ftName"
+    $cachedTar = Join-Path $WorkRoot $ftName
+    if (Test-Path $vendoredTar) {
+        $got = (Get-FileHash $vendoredTar -Algorithm SHA512).Hash.ToLowerInvariant()
+        if ($got -ne $ftSha) { throw "vendored FreeType source hash mismatch: $got" }
+        Copy-Item $vendoredTar $cachedTar -Force
+    } else {
+        Save-HashedDownload $ftUrl $cachedTar $ftSha
+    }
+    $vcpkgDownloads = Join-Path $vcpkg "downloads"
+    New-Item -ItemType Directory -Force -Path $vcpkgDownloads | Out-Null
+    Copy-Item $cachedTar (Join-Path $vcpkgDownloads $ftName) -Force
+    $installedOk = $false
+    for ($attempt = 1; $attempt -le 4; $attempt++) {
+        & (Join-Path $vcpkg "vcpkg.exe") @("install", "freetype:x64-windows")
+        if ($LASTEXITCODE -eq 0) { $installedOk = $true; break }
+        Write-Host "vcpkg install freetype attempt $attempt failed ($LASTEXITCODE)"
+        Start-Sleep -Seconds (5 * $attempt)
+    }
+    if (-not $installedOk) { throw "vcpkg install freetype:x64-windows failed" }
     $installed = Join-Path $vcpkg "installed\x64-windows"
     New-Item -ItemType Directory -Force -Path $FreetypePrefix | Out-Null
     Copy-Item (Join-Path $installed "include") (Join-Path $FreetypePrefix "include") -Recurse -Force
@@ -54,6 +101,13 @@ if (-not (Test-Path (Join-Path $FreetypePrefix "include\freetype2\ft2build.h")) 
     if (Test-Path $dll) {
         New-Item -ItemType Directory -Force -Path (Join-Path $FreetypePrefix "bin") | Out-Null
         Copy-Item $dll (Join-Path $FreetypePrefix "bin\freetype.dll") -Force
+    }
+    foreach ($name in @("libz.dll", "zlib1.dll", "bz2.dll", "libbz2.dll", "libpng16.dll", "brotlidec.dll", "brotlicommon.dll")) {
+        $src = Join-Path $installed "bin\$name"
+        if (Test-Path $src) {
+            New-Item -ItemType Directory -Force -Path (Join-Path $FreetypePrefix "bin") | Out-Null
+            Copy-Item $src (Join-Path $FreetypePrefix "bin\$name") -Force
+        }
     }
 }
 
@@ -99,5 +153,36 @@ if (Test-Path $dllSrc) {
 $ftDll = Join-Path $FreetypePrefix "bin\freetype.dll"
 if (Test-Path $ftDll) {
     Copy-Item $ftDll (Join-Path $release "freetype.dll") -Force
+}
+foreach ($name in @("libz.dll", "zlib1.dll", "bz2.dll", "libbz2.dll", "libpng16.dll", "brotlidec.dll", "brotlicommon.dll")) {
+    $src = Join-Path $FreetypePrefix "bin\$name"
+    if (-not (Test-Path $src)) {
+        $vcpkg = $env:VCPKG_ROOT
+        if (-not $vcpkg) { $vcpkg = "C:\vcpkg" }
+        $src = Join-Path $vcpkg "installed\x64-windows\bin\$name"
+    }
+    if (Test-Path $src) {
+        Copy-Item $src (Join-Path $release $name) -Force
+    }
+}
+if (-not (Test-Path (Join-Path $release "libz.dll")) -and (Test-Path (Join-Path $release "zlib1.dll"))) {
+    Copy-Item (Join-Path $release "zlib1.dll") (Join-Path $release "libz.dll") -Force
+}
+if (-not (Test-Path (Join-Path $release "zlib1.dll")) -and (Test-Path (Join-Path $release "libz.dll"))) {
+    Copy-Item (Join-Path $release "libz.dll") (Join-Path $release "zlib1.dll") -Force
+}
+if (-not (Test-Path (Join-Path $release "bz2.dll")) -and (Test-Path (Join-Path $release "libbz2.dll"))) {
+    Copy-Item (Join-Path $release "libbz2.dll") (Join-Path $release "bz2.dll") -Force
+}
+if (-not ((Test-Path (Join-Path $release "libz.dll")) -or (Test-Path (Join-Path $release "zlib1.dll")))) {
+    throw "zlib runtime DLL missing next to lumibake.exe"
+}
+foreach ($neededDll in @("libpng16.dll", "brotlidec.dll", "brotlicommon.dll")) {
+    if (-not (Test-Path (Join-Path $release $neededDll))) {
+        throw "$neededDll missing next to lumibake.exe"
+    }
+}
+if (-not ((Test-Path (Join-Path $release "bz2.dll")) -or (Test-Path (Join-Path $release "libbz2.dll")))) {
+    throw "bzip2 runtime DLL missing next to lumibake.exe"
 }
 Write-Host "Windows baker built at $release\lumibake.exe"
