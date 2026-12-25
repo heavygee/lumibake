@@ -5,6 +5,7 @@
 #include <ffnvcodec/nvEncodeAPI.h>
 #include <projectM-4/projectM.h>
 #include "encode_settings.h"
+#include "frame_probe.h"
 #include "ffmpeg_exec.h"
 #include "pm_hud.h"
 #include "playlist.h"
@@ -365,6 +366,41 @@ int main(int argc, char **argv) {
                   << " name=" << activePresetName << "\n";
     };
     std::cerr << "preset_pool=" << presetFiles.size() << " seed=" << seed << " lock=" << presetLock << "\n";
+
+    // Reject a preset that is unusable on this track's audio.
+    //
+    // Two failure modes get through otherwise. One washes the frame to
+    // near-white, so the HUD cannot be read and it looks broken. The other is
+    // full-saturation colour speckle at pixel scale, which h264 cannot carry
+    // at any sane bitrate because chroma is subsampled - it arrives as a mess
+    // and takes the HUD with it.
+    //
+    // This cannot be screened offline: these presets are audio-reactive, and
+    // the one that failed on a real track measured clip=0.021 against pink
+    // noise versus 0.310 on the music it actually ran against. So the only
+    // honest place to judge is here, on the frames being rendered.
+    //
+    // The crop is a native-resolution cut, never a scaled copy: a linear
+    // downscale averages away precisely the pixel-scale noise being hunted.
+    const int probeW = std::min(160, W);
+    const int probeH = std::min(90, H);
+    const int probeX = (W - probeW) / 2;
+    const int probeY = (H - probeH) / 2;
+    std::vector<unsigned char> probeBuf(static_cast<size_t>(probeW) * probeH * 4);
+    ProbeLimits probeLimits;
+    if (const char *e = std::getenv("LUMIBAKE_PROBE_LUMA_MAX")) probeLimits.lumaMax = std::atof(e);
+    if (const char *e = std::getenv("LUMIBAKE_PROBE_CLIP_MAX")) probeLimits.clippedMax = std::atof(e);
+    if (const char *e = std::getenv("LUMIBAKE_PROBE_CHROMA_MAX")) probeLimits.chromaHfMax = std::atof(e);
+    const bool probeOff = std::getenv("LUMIBAKE_PROBE_OFF") != nullptr;
+    // Sample a couple of times a second and judge on the first few seconds of
+    // a track, so a reject costs a moment of that track rather than a re-bake.
+    const int PROBE_EVERY = 15;
+    const int PROBE_SAMPLES = 6;
+    const int PROBE_MAX_SWAPS = 4;
+    int probeCount = 0, probeBad = 0, probeSwaps = 0;
+    double tProbe = 0.0;
+    auto resetProbe = [&]() { probeCount = 0; probeBad = 0; };
+
     const double tLoop0 = wallNow();
     pickPreset(0);
     int lastTrack = -1;
@@ -400,6 +436,8 @@ int main(int argc, char **argv) {
         if (trackIndex != lastTrack) {
             if (lastTrack >= 0) pickPreset(trackIndex);
             lastTrack = trackIndex;
+            probeSwaps = 0;
+            resetProbe();
         }
         const size_t off = static_cast<size_t>(i * samplesPerFrame * 2);
         std::memcpy(framePcm.data(), pcm.data() + off, framePcm.size() * sizeof(float));
@@ -411,6 +449,30 @@ int main(int argc, char **argv) {
         pBindFramebuffer(GL_FRAMEBUFFER, 0);
         if (!hudTracks.empty()) hudDraw(static_cast<double>(i) / FPS, hudTracks, activePresetName);
         tRender += wallNow() - t0;
+
+        if (!probeOff && probeCount < PROBE_SAMPLES && probeSwaps < PROBE_MAX_SWAPS &&
+            i % PROBE_EVERY == 0) {
+            const double tp0 = wallNow();
+            pBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+            glReadPixels(probeX, probeY, probeW, probeH, GL_RGBA, GL_UNSIGNED_BYTE, probeBuf.data());
+            const FrameStats fs = probeFrame(probeBuf.data(), probeW, probeH);
+            if (isUnusable(fs, probeLimits)) ++probeBad;
+            ++probeCount;
+            if (probeCount >= PROBE_SAMPLES) {
+                // Judge on the run, not on one frame: presets flare briefly.
+                if (probeBad * 2 > PROBE_SAMPLES) {
+                    ++probeSwaps;
+                    std::cerr << "preset rejected track=" << (trackIndex + 1)
+                              << " name=" << activePresetName
+                              << " luma=" << fs.luma << " clip=" << fs.clipped
+                              << " chroma=" << fs.chromaHf
+                              << " swap=" << probeSwaps << "\n";
+                    pickPreset(trackIndex);
+                }
+                resetProbe();
+            }
+            tProbe += wallNow() - tp0;
+        }
 
         t0 = wallNow();
         pBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
@@ -448,7 +510,7 @@ int main(int argc, char **argv) {
               << " egl=" << (tEgl - tDecoded)
               << " setup=" << (tNvenc - tEgl)
               << " render=" << tRender << " blit=" << tBlit << " encode=" << tEnc
-              << " drain=" << tDrain << " loop=" << (tLoop1 - tLoop0) << "\n";
+              << " drain=" << tDrain << " probe=" << tProbe << " loop=" << (tLoop1 - tLoop0) << "\n";
     std::cerr << "preset_drift_frames=" << presetDriftFrames << "\n";
     std::cerr << "last_frame_time=" << projectm_get_last_frame_time(pm) << "\n";
 

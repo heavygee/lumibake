@@ -44,6 +44,12 @@ target_include_directories(preset_deck PUBLIC src)
 add_executable(test_preset_deck tests/test_preset_deck.cpp)
 target_link_libraries(test_preset_deck PRIVATE preset_deck)
 
+add_library(frame_probe STATIC src/frame_probe.cpp)
+target_include_directories(frame_probe PUBLIC src)
+
+add_executable(test_frame_probe tests/test_frame_probe.cpp)
+target_link_libraries(test_frame_probe PRIVATE frame_probe)
+
 add_library(encode_settings STATIC src/encode_settings.cpp)
 target_include_directories(encode_settings PUBLIC src)
 
@@ -56,6 +62,7 @@ add_test(NAME hud_art COMMAND test_hud_art)
 add_test(NAME ffmpeg_exec COMMAND test_ffmpeg_exec)
 add_test(NAME hud_layout COMMAND test_hud_layout)
 add_test(NAME preset_deck COMMAND test_preset_deck)
+add_test(NAME frame_probe COMMAND test_frame_probe)
 add_test(NAME encode_settings COMMAND test_encode_settings)
 
 if(LUMIBAKE_BUILD_BAKER)
@@ -91,7 +98,7 @@ if(LUMIBAKE_BUILD_BAKER)
       src/pm_wgl.cpp
       src/pm_hud.cpp
     )
-    target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout hud_art preset_deck encode_settings)
+    target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout hud_art preset_deck encode_settings frame_probe)
     target_include_directories(lumibake PRIVATE
       src
       ${PROJECTM_INCLUDE_DIR}
@@ -147,7 +154,7 @@ if(LUMIBAKE_BUILD_BAKER)
       src/pm_nvenc_gl.cpp
       src/pm_hud.cpp
     )
-    target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout hud_art preset_deck encode_settings)
+    target_link_libraries(lumibake PRIVATE ffmpeg_exec hud_layout hud_art preset_deck encode_settings frame_probe)
     target_include_directories(lumibake PRIVATE
       src
       ${PROJECTM_INCLUDE_DIR}

@@ -7,6 +7,7 @@
 #include <projectM-4/projectM.h>
 #include "encode_settings.h"
 #include "ffmpeg_exec.h"
+#include "frame_probe.h"
 #include "pm_hud.h"
 #include "playlist.h"
 #include "preset_deck.h"
@@ -295,6 +296,35 @@ int main(int argc, char **argv) {
     };
     std::cerr << "preset_pool=" << presetFiles.size() << " seed=" << seed << " lock=" << presetLock
               << " encoder=" << vcodec << " ffmpeg=" << ffmpegBinary() << "\n";
+    // Reject a preset that is unusable on this track's audio.
+    //
+    // Two failure modes otherwise reach the finished tape. One washes the
+    // frame to near-white, so the HUD cannot be read and it looks broken. The
+    // other is full-saturation colour speckle at pixel scale, which h264
+    // cannot carry at any sane bitrate because chroma is subsampled - it
+    // arrives as a mess and takes the HUD with it.
+    //
+    // This cannot be screened offline. These presets are audio-reactive: the
+    // one that failed on a real track measured clip=0.021 against pink noise
+    // and 0.310 against the music it actually ran with, so a library sweep
+    // would have passed it. The only honest place to judge is here.
+    const int probeW = std::min(160, W);
+    const int probeH = std::min(90, H);
+    const int probeX = (W - probeW) / 2;
+    const int probeY = (H - probeH) / 2;
+    ProbeLimits probeLimits;
+    if (const char *e = std::getenv("LUMIBAKE_PROBE_LUMA_MAX")) probeLimits.lumaMax = std::atof(e);
+    if (const char *e = std::getenv("LUMIBAKE_PROBE_CLIP_MAX")) probeLimits.clippedMax = std::atof(e);
+    if (const char *e = std::getenv("LUMIBAKE_PROBE_CHROMA_MAX")) probeLimits.chromaHfMax = std::atof(e);
+    const bool probeOff = std::getenv("LUMIBAKE_PROBE_OFF") != nullptr;
+    // Sample twice a second and decide on the first couple of seconds, so a
+    // reject costs a moment of one track rather than a whole re-bake.
+    const int PROBE_EVERY = 15;
+    const int PROBE_SAMPLES = 6;
+    const int PROBE_MAX_SWAPS = 4;
+    int probeCount = 0, probeBad = 0, probeSwaps = 0;
+    double tProbe = 0.0;
+
     const double tLoop0 = wallNow();
     pickPreset(0);
     int lastTrack = -1;
@@ -317,6 +347,9 @@ int main(int argc, char **argv) {
         if (trackIndex != lastTrack) {
             if (lastTrack >= 0) pickPreset(trackIndex);
             lastTrack = trackIndex;
+            probeSwaps = 0;
+            probeCount = 0;
+            probeBad = 0;
         }
         const size_t off = static_cast<size_t>(i * samplesPerFrame * 2);
         std::memcpy(framePcm.data(), pcm.data() + off, framePcm.size() * sizeof(float));
@@ -336,6 +369,33 @@ int main(int argc, char **argv) {
         if (doFinish) glFinish();
         tRead += wallNow() - t0;
 
+        // The frame is already in main memory for the encoder pipe, so judging
+        // it costs arithmetic over a small crop and no GL work at all.
+        if (!probeOff && probeCount < PROBE_SAMPLES && probeSwaps < PROBE_MAX_SWAPS &&
+            i % PROBE_EVERY == 0) {
+            const double tp0 = wallNow();
+            const unsigned char *origin =
+                rgba.data() + (static_cast<size_t>(probeY) * W + probeX) * 4;
+            const FrameStats fs = probeFrame(origin, probeW, probeH, W);
+            if (isUnusable(fs, probeLimits)) ++probeBad;
+            ++probeCount;
+            if (probeCount >= PROBE_SAMPLES) {
+                // Judge on the run rather than one frame: presets flare briefly.
+                if (probeBad * 2 > PROBE_SAMPLES) {
+                    ++probeSwaps;
+                    std::cerr << "preset rejected track=" << (trackIndex + 1)
+                              << " name=" << activePresetName
+                              << " luma=" << fs.luma << " clip=" << fs.clipped
+                              << " chroma=" << fs.chromaHf
+                              << " swap=" << probeSwaps << "\n";
+                    pickPreset(trackIndex);
+                }
+                probeCount = 0;
+                probeBad = 0;
+            }
+            tProbe += wallNow() - tp0;
+        }
+
         t0 = wallNow();
         if (fwrite(rgba.data(), 1, rgba.size(), encPipe) != rgba.size()) die("ffmpeg pipe write failed");
         tWrite += wallNow() - t0;
@@ -343,7 +403,7 @@ int main(int argc, char **argv) {
     const double tLoop1 = wallNow();
     std::cerr << "stage_s decode=" << (tDecoded - tStart) << " wgl=" << (tGl - tDecoded)
               << " setup=" << (tEncSetup - tGl) << " render=" << tRender << " read=" << tRead
-              << " write=" << tWrite << " loop=" << (tLoop1 - tLoop0) << "\n";
+              << " write=" << tWrite << " probe=" << tProbe << " loop=" << (tLoop1 - tLoop0) << "\n";
     std::cerr << "last_frame_time=" << projectm_get_last_frame_time(pm) << "\n";
 
     const int muxRc = ffmpegSpawnClose(encPipe, encPid);
