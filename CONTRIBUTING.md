@@ -30,6 +30,8 @@ powershell -File scripts\build-windows.ps1 -TestsOnly
 powershell -File scripts\build-windows.ps1
 ```
 
+The Windows build needs Visual Studio 2026, projectM 4.2, and FreeType. `PROJECTM4_ROOT`, `FREETYPE_ROOT`, `LUMIBAKE_PRESET_DIR`, and `LUMIBAKE_TEXTURE_DIR` point at the local installs.
+
 ## Commits
 
 Use Conventional Commits: `feat`, `fix`, `docs`, `chore`, `ci`, `test`, `refactor`. Breaking changes use `feat!:` or a `BREAKING CHANGE:` footer.

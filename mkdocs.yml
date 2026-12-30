@@ -23,9 +23,11 @@ theme:
 
 nav:
   - Home: index.md
+  - Usage: usage.md
   - Architecture: architecture.md
   - Bake limits: bake-limits.md
   - Baker service: baker-service.md
+  - Beat sync test: sync-test.md
   - SOTA notes: SOTA.md
 
 markdown_extensions:
