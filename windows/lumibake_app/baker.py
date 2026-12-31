@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .envfile import apply_env_file, default_env_path
 from .layout import app_root
+from .selfupdate import start_self_update
 
 # bake-server.py is loaded later with runpy. Keep its stdlib imports visible to
 # PyInstaller so the frozen tray can serve /healthz.
@@ -52,4 +53,6 @@ def run_baker() -> None:
         os.environ["PATH"] = os.environ["Path"]
     server = _server_script()
     sys.argv = [str(server)]
+    # The service has no tray to check for releases, so it does that itself.
+    start_self_update()
     runpy.run_path(str(server), run_name="__main__")

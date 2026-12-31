@@ -33,6 +33,16 @@ WORKDIR = Path(env("LUMIBAKE_BAKE_WORKDIR", str(Path(tempfile.gettempdir()) / "l
 # Unnamed requests get the newest job. Nothing is kept once it ends.
 _lock = threading.Lock()
 _jobs: list[tuple[str, Path]] = []
+# Requests to bake that have not finished, counted from the first byte of the upload.
+_active = 0
+# While an updater is about to replace the server, no new work is taken. It
+# expires, so a failed update cannot leave the baker refusing forever.
+_drain_until = 0.0
+DRAIN_SECONDS = 15 * 60
+
+
+def draining() -> bool:
+    return time.monotonic() < _drain_until
 _frame: tuple[Path, float, bytes] | None = None
 FRAME_EVERY_SECONDS = 2.0
 
@@ -148,7 +158,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         path = self.path.split("?")[0].rstrip("/")
         if path == "/healthz":
-            self._send("text/plain", b"ok")
+            if draining():
+                self.send_error(503, "updating")
+            else:
+                self._send("text/plain", b"ok")
         elif path == "/version":
             self._send("application/json", json.dumps(version_info()).encode("utf-8"))
         elif path == "/preview.jpg":
@@ -162,12 +175,45 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
+    def _drain(self) -> None:
+        global _drain_until
+        # Only the updater on this machine may take the baker out of service.
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            self.send_error(403)
+            return
+        with _lock:
+            free = _active == 0
+            if free:
+                _drain_until = time.monotonic() + DRAIN_SECONDS
+        if free:
+            self._send("text/plain", b"draining")
+        else:
+            self.send_error(409, "baking")
+
     def do_POST(self) -> None:
+        global _active
+        if self.path.rstrip("/") == "/drain":
+            self._drain()
+            return
         if self.path.rstrip("/") != "/bake":
             self.send_error(404)
             return
         if self._unauthorized():
             return
+        with _lock:
+            refused = draining()
+            if not refused:
+                _active += 1
+        if refused:
+            self.send_error(503, "updating")
+            return
+        try:
+            self._bake()
+        finally:
+            with _lock:
+                _active -= 1
+
+    def _bake(self) -> None:
         length = int(self.headers.get("Content-Length") or "0")
         if length <= 0 or length > 1_500_000_000:
             self.send_error(400, "bad content length")

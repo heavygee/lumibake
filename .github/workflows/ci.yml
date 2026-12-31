@@ -33,6 +33,7 @@ jobs:
         run: |
           python3 tests/test_bake_server.py
           python3 tests/test_bake_server_preview.py
+          python3 tests/test_self_update.py
       - name: Windows installer contract
         run: python3 tests/test_windows_app.py
       - name: Windows license contract

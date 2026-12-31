@@ -94,9 +94,29 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(self.get("/preview.jpg", "wrong")[0], 401)
         self.assertEqual(self.get("/preview.jpg", bake_id="mine"), (200, JPEG))
         self.assertEqual(self.get("/preview.jpg", bake_id="someone-else")[0], 404)
+        # An updater is refused while this bake runs.
+        self.assertEqual(self.drain(), 409)
         self.gate.write_text("go")
         bake.join(10)
         self.assertEqual(self.get("/preview.jpg")[0], 404)
+
+    def drain(self) -> int:
+        request = urllib.request.Request(f"http://127.0.0.1:{self.port}/drain", data=b"", method="POST")
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                return response.status
+        except urllib.error.HTTPError as err:
+            return err.code
+
+    def test_drained_baker_takes_no_work(self) -> None:
+        self.assertEqual(self.drain(), 200)
+        self.assertEqual(self.get("/healthz")[0], 503)
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{self.port}/bake", data=b"x", headers={"Authorization": f"Bearer {TOKEN}"}
+        )
+        with self.assertRaises(urllib.error.HTTPError) as refused:
+            urllib.request.urlopen(request, timeout=5)
+        self.assertEqual(refused.exception.code, 503)
 
     def test_version_names_the_binary(self) -> None:
         status, body = self.get("/version")
