@@ -132,6 +132,9 @@ if (Test-Path $pyiDist) { Remove-Item $pyiDist -Recurse -Force }
     --hidden-import shutil `
     --hidden-import subprocess `
     --hidden-import tempfile `
+    --hidden-import json `
+    --hidden-import hashlib `
+    --hidden-import threading `
     (Join-Path $RepoRoot "packaging\entrypoint.py")
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 $trayDir = Join-Path $pyiDist "LumibakeTray"

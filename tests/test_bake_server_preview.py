@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -17,6 +18,16 @@ from pathlib import Path
 from test_bake_server import SERVER, TOKEN, free_port, wait_health
 
 JPEG = b"\xff\xd8frame\xff\xd9"
+
+
+class PackagingTests(unittest.TestCase):
+    def test_frozen_tray_carries_every_server_import(self) -> None:
+        # The tray runs bake-server.py from disk, so PyInstaller cannot see its imports.
+        build = (SERVER.parent / "build-velopack.ps1").read_text(encoding="utf-8")
+        wanted = re.findall(r"^(?:from|import) ([\w.]+)", SERVER.read_text(encoding="utf-8"), re.M)
+        bundled = set(re.findall(r"--hidden-import ([\w.]+)", build))
+        builtin = {"__future__", "os", "sys", "time", "pathlib"}
+        self.assertEqual(sorted(set(wanted) - builtin - bundled), [])
 
 
 class PreviewTests(unittest.TestCase):
