@@ -30,7 +30,9 @@ jobs:
       - name: Wrapper help works before a GPU build
         run: ./bin/lumibake --help
       - name: Baker service contract
-        run: python3 tests/test_bake_server.py
+        run: |
+          python3 tests/test_bake_server.py
+          python3 tests/test_bake_server_preview.py
       - name: Windows installer contract
         run: python3 tests/test_windows_app.py
       - name: Windows license contract

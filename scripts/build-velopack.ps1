@@ -83,6 +83,7 @@ Get-ChildItem $presetSrc -Force | Where-Object { $_.Name -ne ".git" } | ForEach-
 
 Copy-Item (Join-Path $RepoRoot "scripts\bake-server.py") (Join-Path $publishDir "bake-server.py") -Force
 Copy-Item (Join-Path $RepoRoot "scripts\run-bake-server.py") (Join-Path $publishDir "run-bake-server.py") -Force
+Set-Content -Path (Join-Path $publishDir "VERSION") -Value $Version -Encoding ascii
 
 $nssmZip = Join-Path $RepoRoot "artifacts\nssm-2.24-101-g897c7ad.zip"
 $nssmUrl = "https://nssm.cc/ci/nssm-2.24-101-g897c7ad.zip"
@@ -131,6 +132,9 @@ if (Test-Path $pyiDist) { Remove-Item $pyiDist -Recurse -Force }
     --hidden-import shutil `
     --hidden-import subprocess `
     --hidden-import tempfile `
+    --hidden-import json `
+    --hidden-import hashlib `
+    --hidden-import threading `
     (Join-Path $RepoRoot "packaging\entrypoint.py")
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed" }
 $trayDir = Join-Path $pyiDist "LumibakeTray"
