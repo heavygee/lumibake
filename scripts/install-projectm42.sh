@@ -2,8 +2,8 @@
 # Build unreleased projectM 4.2 from GitHub master. The official frame-time API
 # lives there until 4.2.0 is released. Default prefix keeps distro projectM 3.
 set -euo pipefail
-PREFIX="${PROJECTM4_ROOT:-/home/heavygee/opt/projectm-4.2}"
-SRC="${PROJECTM4_SRC:-/home/heavygee/src/projectm}"
+PREFIX="${PROJECTM4_ROOT:-$HOME/opt/projectm-4.2}"
+SRC="${PROJECTM4_SRC:-$HOME/src/projectm}"
 REF="${PROJECTM4_REF:-master}"
 
 if [[ ! -d "${SRC}/.git" ]]; then
