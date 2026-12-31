@@ -5,7 +5,7 @@ lumibake is a command-line baker: one process turns one audio file and one track
 ## The parts
 
 ```mermaid
-flowchart LR
+flowchart TD
     client["A client<br/>for example Bloomroom"]
     you["You at a shell"]
     subgraph host["GPU host"]
