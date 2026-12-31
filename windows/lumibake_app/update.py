@@ -31,7 +31,10 @@ def bootstrap_velopack(
         app = app.on_before_update_fast_callback(on_obsolete)
     if on_uninstall is not None:
         app = app.on_before_uninstall_fast_callback(on_uninstall)
-    app = app.set_auto_apply_on_startup(True)
+    # Never apply a pending download at startup: it skips the drain check, and
+    # in the service the process exits and takes the updater down with it, over
+    # and over. selfupdate (and the tray) apply once the baker is free.
+    app = app.set_auto_apply_on_startup(False)
     try:
         app.run()
     except Exception:
