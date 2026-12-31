@@ -10,7 +10,7 @@ This page is the rebuild procedure after a disk wipe, OS reinstall, or lost GPU 
 | --- | --- | --- | --- |
 | `GET` | `/healthz` | none | `ok` |
 | `GET` | `/version` | none | JSON: server version, baker binary hash, `preview: true` |
-| `GET` | `/preview.jpg` | `Authorization: Bearer <token>` | newest frame of the bake in flight; 404 when idle |
+| `GET` | `/preview.jpg` | `Authorization: Bearer <token>` | newest frame of the bake in flight; 404 when idle. Send `X-Bake-Id` on `POST /bake` and here to see only your own render |
 | `POST` | `/bake` | `Authorization: Bearer <token>` | `video/mp4` |
 
 `POST /bake` is multipart: `audio` (WAV), optional `playlist`, optional `art` files. The playlist is the same five-column HUD contract as the CLI.

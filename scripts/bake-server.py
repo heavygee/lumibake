@@ -29,9 +29,10 @@ BIN = env("LUMIBAKE_BIN")
 WORKDIR = Path(env("LUMIBAKE_BAKE_WORKDIR", str(Path(tempfile.gettempdir()) / "lumibake-listen")))
 
 
-# The newest job being rendered, for /preview.jpg. Nothing is kept once it ends.
+# Jobs being rendered. A caller names its own with X-Bake-Id so it never sees another's frames.
+# Unnamed requests get the newest job. Nothing is kept once it ends.
 _lock = threading.Lock()
-_jobs: list[Path] = []
+_jobs: list[tuple[str, Path]] = []
 _frame: tuple[Path, float, bytes] | None = None
 FRAME_EVERY_SECONDS = 2.0
 
@@ -64,11 +65,11 @@ def decode_tail(path: Path) -> bytes:
         return frame.read_bytes() if frame.is_file() else b""
 
 
-def current_frame() -> bytes:
+def current_frame(bake_id: str = "") -> bytes:
     """The newest frame of the bake in flight; empty when idle or none yet."""
     global _frame
     with _lock:
-        job = _jobs[-1] if _jobs else None
+        job = next((path for name, path in reversed(_jobs) if not bake_id or name == bake_id), None)
         cached = _frame if _frame and _frame[0] == job else None
     if job is None:
         return b""
@@ -153,7 +154,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/preview.jpg":
             if self._unauthorized():
                 return
-            frame = current_frame()
+            frame = current_frame(self.headers.get("X-Bake-Id") or "")
             if frame:
                 self._send("image/jpeg", frame)
             else:
@@ -203,7 +204,8 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 playlist_path = txt
             with _lock:
-                _jobs.append(job)
+                entry = (self.headers.get("X-Bake-Id") or "", job)
+                _jobs.append(entry)
             try:
                 proc = subprocess.run(
                     baker_cmd(wav, out, playlist_path),
@@ -213,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
                 )
             finally:
                 with _lock:
-                    _jobs.remove(job)
+                    _jobs.remove(entry)
             if proc.returncode != 0 or not out.is_file() or out.stat().st_size < 32:
                 detail = (proc.stderr or proc.stdout or "lumibake failed")[-800:]
                 payload = detail.encode("utf-8", "replace")

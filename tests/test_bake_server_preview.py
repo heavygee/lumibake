@@ -54,9 +54,9 @@ class PreviewTests(unittest.TestCase):
         self.server.wait()
         self.tmp.cleanup()
 
-    def get(self, path: str, token: str = TOKEN):
+    def get(self, path: str, token: str = TOKEN, bake_id: str = ""):
         request = urllib.request.Request(
-            f"http://127.0.0.1:{self.port}{path}", headers={"Authorization": f"Bearer {token}"}
+            f"http://127.0.0.1:{self.port}{path}", headers={"Authorization": f"Bearer {token}", "X-Bake-Id": bake_id}
         )
         try:
             with urllib.request.urlopen(request, timeout=5) as response:
@@ -72,7 +72,7 @@ class PreviewTests(unittest.TestCase):
         request = urllib.request.Request(
             f"http://127.0.0.1:{self.port}/bake",
             data=body,
-            headers={"Authorization": f"Bearer {TOKEN}", "Content-Type": "multipart/form-data; boundary=x"},
+            headers={"Authorization": f"Bearer {TOKEN}", "X-Bake-Id": "mine", "Content-Type": "multipart/form-data; boundary=x"},
         )
         bake = threading.Thread(target=lambda: urllib.request.urlopen(request, timeout=20).read())
         bake.start()
@@ -81,6 +81,8 @@ class PreviewTests(unittest.TestCase):
             time.sleep(0.05)
         self.assertEqual(self.get("/preview.jpg"), (200, JPEG))
         self.assertEqual(self.get("/preview.jpg", "wrong")[0], 401)
+        self.assertEqual(self.get("/preview.jpg", bake_id="mine"), (200, JPEG))
+        self.assertEqual(self.get("/preview.jpg", bake_id="someone-else")[0], 404)
         self.gate.write_text("go")
         bake.join(10)
         self.assertEqual(self.get("/preview.jpg")[0], 404)
