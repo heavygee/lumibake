@@ -4,14 +4,34 @@ Listen and other clients talk to a GPU host over HTTP. The baker is a LAN servic
 
 This page is the rebuild procedure after a disk wipe, OS reinstall, or lost GPU host.
 
+## A bake over HTTP
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant B as Baker
+    participant L as lumibake
+    C->>B: GET /healthz
+    B-->>C: ok
+    C->>B: POST /bake with WAV, playlist, art
+    B->>L: start a bake
+    loop while the bake runs
+        C->>B: GET /progress and GET /preview.jpg
+        B-->>C: render position and newest frame
+    end
+    L-->>B: out.mp4
+    B-->>C: video/mp4
+```
+
 ## API
 
 | Method | Path | Auth | Result |
 | --- | --- | --- | --- |
 | `GET` | `/healthz` | none | `ok` |
 | `POST` | `/drain` | loopback only | stop taking bakes before an update; 409 while baking |
-| `GET` | `/version` | none | JSON: server version, baker binary hash, `preview: true` |
+| `GET` | `/version` | none | JSON: server version, baker binary hash, `preview: true`, `progress: true` |
 | `GET` | `/preview.jpg` | `Authorization: Bearer <token>` | newest frame of the bake in flight; 404 when idle. Send `X-Bake-Id` on `POST /bake` and here to see only your own render |
+| `GET` | `/progress` | `Authorization: Bearer <token>` | tail of the render progress (`out_time_us=…`); empty when idle. Takes `X-Bake-Id` like `/preview.jpg` |
 | `POST` | `/bake` | `Authorization: Bearer <token>` | `video/mp4` |
 
 `POST /bake` is multipart: `audio` (WAV), optional `playlist`, optional `art` files. The playlist is the same five-column HUD contract as the CLI.

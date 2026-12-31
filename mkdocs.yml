@@ -25,6 +25,7 @@ nav:
   - Home: index.md
   - Usage: usage.md
   - Architecture: architecture.md
+  - Dependencies: dependencies.md
   - Bake limits: bake-limits.md
   - Baker service: baker-service.md
   - Beat sync test: sync-test.md
@@ -33,6 +34,11 @@ nav:
 markdown_extensions:
   - admonition
   - tables
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
   - toc:
       permalink: true
 
