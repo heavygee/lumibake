@@ -63,6 +63,15 @@ The playlist and size are optional: `./bin/lumibake mix.wav out.mp4` bakes visua
 
 Live MilkDrop follows the wall clock, so recording it drops frames and drifts from the mix. lumibake tells [projectM](https://github.com/projectM-visualizer/projectm) 4.2 what time each video frame is (`projectm_set_frame_time`), feeds it the matching audio, and encodes the result with NVENC. The GPU sets the pace.
 
+```mermaid
+flowchart LR
+    mix["Mix audio<br/>and track list"] --> baker["lumibake"]
+    presets[("MilkDrop presets")] --> baker
+    baker -- "each frame" --> pm["projectM renders it<br/>on the NVIDIA GPU"]
+    pm --> enc["NVENC encodes it"]
+    enc --> mp4["MP4 music video"]
+```
+
 ## Go deeper
 
 | Question | Page |
@@ -71,6 +80,7 @@ Live MilkDrop follows the wall clock, so recording it drops frames and drifts fr
 | Does it stay on the beat? | [Beat sync test](docs/sync-test.md) |
 | What are the codec, clock, and host limits? | [Bake limits](docs/bake-limits.md) |
 | How is it built? | [Architecture](docs/architecture.md) |
+| What is it built from, and which versions? | [Dependencies](docs/dependencies.md) |
 | How do I run it as a network service? | [Baker service](docs/baker-service.md) |
 | How does it compare with other tools? | [SOTA notes](docs/SOTA.md) |
 

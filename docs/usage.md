@@ -34,6 +34,12 @@ With a playlist, lumibake draws:
 | `LUMIBAKE_TEXTURE_DIR` | Texture tree for presets that use images |
 | `LUMIBAKE_PRESET_LOCK` | `0` lets projectM switch presets on its own. By default each track locks one |
 | `LUMIBAKE_VIDEO_BITRATE` | NVENC target in kilobits per second, 500 to 6000. Default 3500 (see [Bake limits](bake-limits.md)) |
+| `LUMIBAKE_PROBE_OFF` | Set to any value to keep every preset, skipping the washed-out and colour-noise check |
+| `LUMIBAKE_PROBE_LUMA_MAX`, `LUMIBAKE_PROBE_CLIP_MAX`, `LUMIBAKE_PROBE_CHROMA_MAX` | Rejection thresholds, default `150`, `0.20`, `20` |
+| `LUMIBAKE_FONT_BOLD`, `LUMIBAKE_FONT_REG` | Overlay fonts |
+| `LUMIBAKE_FFMPEG`, `LUMIBAKE_FFPROBE` | Paths to ffmpeg and ffprobe. Default: the ones on `PATH` |
+| `LUMIBAKE_ENCODER` | Windows only: `x264` encodes on the CPU with libx264 |
+| `LUMIBAKE_PREVIEW_PATH`, `LUMIBAKE_PROGRESS_PATH` | Where to write the newest frame and the render position while baking. The baker service sets both |
 | `LUMIBAKE_REALTIME` | `1` paces the bake to the wall clock, for comparing beat matching with the accelerated bake |
 
 `LUMIBAKE_REALTIME=1` and the normal bake both set `projectm_set_frame_time` from the video frame index.

@@ -13,6 +13,6 @@
 | Windows encode | WGL framebuffer readback into ffmpeg `h264_nvenc` with the same VBR budget |
 | CI | Playlist, preset scan, HUD, encode settings, and ffmpeg argv tests; GPU bake is a host burn |
 
-4.2.0 is unreleased as of 2026-12-21. `scripts/install-projectm42.sh` builds GitHub master until a tagged release ships the same API.
+4.2.0 is unreleased as of 2026-12-31. `scripts/install-projectm42.sh` builds GitHub master until a tagged release ships the same API; the Windows build pins one commit. See [Dependencies](dependencies.md).
 
 ffmpeg is started with an argument vector. Audio and output paths are filenames, including quotes and shell metacharacters.
