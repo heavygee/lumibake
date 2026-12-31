@@ -243,6 +243,13 @@ int main(int argc, char **argv) {
     }
     encArgs.insert(encArgs.end(), {"-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-shortest",
                                    "-movflags", "+faststart", outPath});
+    // A still of the render as it goes, for whoever is waiting. Written in
+    // place, not renamed over: a failed rename would fail the whole encode.
+    const char *previewEnv = std::getenv("LUMIBAKE_PREVIEW_PATH");
+    if (previewEnv && previewEnv[0]) {
+        encArgs.insert(encArgs.end(), {"-map", "0:v:0", "-vf", "vflip,fps=1/2,scale=480:-2", "-q:v", "5",
+                                       "-update", "1", "-f", "image2", previewEnv});
+    }
 
     pid_t encPid = 0;
     FILE *encPipe = ffmpegSpawnWrite(encArgs, &encPid);
