@@ -57,6 +57,13 @@ def check_for_updates() -> Any:
     return manager.check_for_updates()
 
 
+def download(update_info: Any) -> None:
+    manager = _manager()
+    if manager is None:
+        raise RuntimeError("lumibake is not installed via Setup.exe")
+    manager.download_updates(update_info)
+
+
 def download_and_apply(update_info: Any) -> None:
     manager = _manager()
     if manager is None:

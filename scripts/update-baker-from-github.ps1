@@ -14,6 +14,12 @@ $remote = (git rev-parse origin/main).Trim()
 $moved = $local -ne $remote
 
 if ($moved) {
+    # Never restart mid-bake: try again on the next run.
+    try {
+        Invoke-WebRequest -Uri "http://127.0.0.1:8766/drain" -Method Post -UseBasicParsing -TimeoutSec 5 | Out-Null
+    } catch {
+        if ($_.Exception.Response.StatusCode.value__ -eq 409) { Write-Output "baker busy; updating later"; exit 0 }
+    }
     git checkout main
     git pull --ff-only origin main
     if ($LASTEXITCODE -ne 0) { throw "git pull failed" }

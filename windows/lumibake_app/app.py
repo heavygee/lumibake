@@ -14,6 +14,7 @@ from .envfile import default_env_path, load_env_map, write_baker_env
 from .hooks import classify_startup
 from .layout import app_root, packaged_layout
 from .runtime import start_baker, stop_baker
+from .selfupdate import drain
 from .service import (
     install_service,
     remove_legacy_update_task,
@@ -135,6 +136,9 @@ def _update() -> None:
         if not info:
             _message("lumibake is already up to date.")
             return
+        if not drain():
+            _message("A bake is running. Update again when it has finished.")
+            return
         stop_baker()
         download_and_apply(info)
     except Exception as exc:
@@ -150,7 +154,7 @@ def _auto_update_loop() -> None:
         time.sleep(15 * 60)
         try:
             info = check_for_updates()
-            if info:
+            if info and drain():
                 stop_baker()
                 download_and_apply(info)
         except Exception:

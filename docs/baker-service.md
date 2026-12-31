@@ -9,6 +9,7 @@ This page is the rebuild procedure after a disk wipe, OS reinstall, or lost GPU 
 | Method | Path | Auth | Result |
 | --- | --- | --- | --- |
 | `GET` | `/healthz` | none | `ok` |
+| `POST` | `/drain` | loopback only | stop taking bakes before an update; 409 while baking |
 | `GET` | `/version` | none | JSON: server version, baker binary hash, `preview: true` |
 | `GET` | `/preview.jpg` | `Authorization: Bearer <token>` | newest frame of the bake in flight; 404 when idle. Send `X-Bake-Id` on `POST /bake` and here to see only your own render |
 | `POST` | `/bake` | `Authorization: Bearer <token>` | `video/mp4` |
@@ -69,6 +70,10 @@ The reply should be `ok`. Then POST a short WAV to `/bake` with the bearer token
 ## Updates
 
 Windows installs check GitHub Releases through Velopack on tray startup, from Check for updates, and every 15 minutes while the tray is open. Linux hosts poll `origin/main` every fifteen minutes, rebuild, and restart the baker.
+
+The `LumibakeBaker` service also checks Releases itself, two minutes after it starts and every 15 minutes, so a host with no tray stays current. It applies through a one-off SYSTEM scheduled task (`LumibakeBakerApply`).
+
+No updater restarts a baker mid-bake: each first calls `POST /drain` (loopback only), which answers 409 while a bake is in progress. A drained baker answers `/healthz` and `/bake` with 503 for up to 15 minutes.
 
 ## Ring
 
