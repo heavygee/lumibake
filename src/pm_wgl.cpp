@@ -251,6 +251,12 @@ int main(int argc, char **argv) {
                                        "-update", "1", "-f", "image2", previewEnv});
     }
 
+    // How far the encode has got, in ffmpeg's own -progress format.
+    const char *progressEnv = std::getenv("LUMIBAKE_PROGRESS_PATH");
+    if (progressEnv && progressEnv[0]) {
+        encArgs.insert(encArgs.begin() + 1, {"-progress", progressEnv});
+    }
+
     pid_t encPid = 0;
     FILE *encPipe = ffmpegSpawnWrite(encArgs, &encPid);
     if (!encPipe) die("ffmpeg encode spawn failed");

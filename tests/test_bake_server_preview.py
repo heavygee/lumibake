@@ -40,6 +40,7 @@ class PreviewTests(unittest.TestCase):
             "import os, sys, time\n"
             "from pathlib import Path\n"
             f"Path(os.environ['LUMIBAKE_PREVIEW_PATH']).write_bytes({JPEG!r})\n"
+            "Path(os.environ['LUMIBAKE_PROGRESS_PATH']).write_text('out_time_us=2000000\\n')\n"
             f"while not Path({str(self.gate)!r}).exists(): time.sleep(0.05)\n"
             "Path(sys.argv[2]).write_bytes(b'0' * 64)\n",
             encoding="utf-8",
@@ -94,6 +95,8 @@ class PreviewTests(unittest.TestCase):
         self.assertEqual(self.get("/preview.jpg", "wrong")[0], 401)
         self.assertEqual(self.get("/preview.jpg", bake_id="mine"), (200, JPEG))
         self.assertEqual(self.get("/preview.jpg", bake_id="someone-else")[0], 404)
+        self.assertEqual(self.get("/progress", bake_id="mine"), (200, b"out_time_us=2000000\n"))
+        self.assertEqual(self.get("/progress", bake_id="someone-else")[0], 404)
         # An updater is refused while this bake runs.
         self.assertEqual(self.drain(), 409)
         self.gate.write_text("go")

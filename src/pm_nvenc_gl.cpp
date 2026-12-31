@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <fstream>
 #include <iostream>
 #include <random>
 #include <stdexcept>
@@ -401,11 +402,20 @@ int main(int argc, char **argv) {
     double tProbe = 0.0;
     auto resetProbe = [&]() { probeCount = 0; probeBad = 0; };
 
+    // The same keys ffmpeg -progress writes, since this path drives NVENC itself.
+    const char *progressEnv = std::getenv("LUMIBAKE_PROGRESS_PATH");
+    std::ofstream progressFile;
+    if (progressEnv && progressEnv[0]) progressFile.open(progressEnv, std::ios::app);
+
     const double tLoop0 = wallNow();
     pickPreset(0);
     int lastTrack = -1;
     for (int i = 0; i < totalFrames; ++i) {
         Slot &sl = ring[i % RING];
+        if (progressFile && i % FPS == 0) {
+            progressFile << "frame=" << i << "\nout_time_us=" << static_cast<long long>(i) * 1000000 / FPS
+                         << "\nprogress=continue" << std::endl;
+        }
         double t0 = wallNow();
         drainSlot(sl);
         tDrain += wallNow() - t0;
