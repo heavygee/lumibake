@@ -103,6 +103,21 @@ def current_frame(bake_id: str = "") -> bytes:
     return data
 
 
+def current_progress(bake_id: str = "") -> bytes:
+    """The tail of the bake's ffmpeg -progress file; empty when there is none."""
+    with _lock:
+        job = next((path for name, path in reversed(_jobs) if not bake_id or name == bake_id), None)
+    if job is None:
+        return b""
+    try:
+        with (job / "progress.txt").open("rb") as handle:
+            handle.seek(0, os.SEEK_END)
+            handle.seek(max(0, handle.tell() - 2000))
+            return handle.read()
+    except OSError:
+        return b""
+
+
 def version_info() -> dict:
     """What this host runs, so a rollout can be checked machine by machine."""
     here = Path(__file__).resolve().parent
@@ -120,7 +135,7 @@ def version_info() -> dict:
             version = ""
     binary = Path(BIN) if BIN else None
     digest = hashlib.sha256(binary.read_bytes()).hexdigest()[:12] if binary and binary.is_file() else ""
-    return {"version": version or "unknown", "binary": digest, "preview": True}
+    return {"version": version or "unknown", "binary": digest, "preview": True, "progress": True}
 
 
 def baker_cmd(wav: Path, out: Path, playlist: Path | None) -> list[str]:
@@ -170,6 +185,14 @@ class Handler(BaseHTTPRequestHandler):
             frame = current_frame(self.headers.get("X-Bake-Id") or "")
             if frame:
                 self._send("image/jpeg", frame)
+            else:
+                self.send_error(404)
+        elif path == "/progress":
+            if self._unauthorized():
+                return
+            progress = current_progress(self.headers.get("X-Bake-Id") or "")
+            if progress:
+                self._send("text/plain", progress)
             else:
                 self.send_error(404)
         else:
@@ -257,7 +280,11 @@ class Handler(BaseHTTPRequestHandler):
                     baker_cmd(wav, out, playlist_path),
                     capture_output=True,
                     text=True,
-                    env={**os.environ, "LUMIBAKE_PREVIEW_PATH": str(job / "preview.jpg")},
+                    env={
+                        **os.environ,
+                        "LUMIBAKE_PREVIEW_PATH": str(job / "preview.jpg"),
+                        "LUMIBAKE_PROGRESS_PATH": str(job / "progress.txt"),
+                    },
                 )
             finally:
                 with _lock:
