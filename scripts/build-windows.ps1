@@ -7,7 +7,7 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $Build = Join-Path $Root "build"
 
-$ffmpegDir = "C:\Users\heavygee\Documents\lumibake-win\ffmpeg-7.1.1\ffmpeg-7.1.1-essentials_build\bin"
+$ffmpegDir = "$env:USERPROFILE\Documents\lumibake-win\ffmpeg-7.1.1\ffmpeg-7.1.1-essentials_build\bin"
 if (Test-Path (Join-Path $ffmpegDir "ffmpeg.exe")) {
     $env:Path = "$ffmpegDir;" + $env:Path
     $env:LUMIBAKE_FFMPEG = Join-Path $ffmpegDir "ffmpeg.exe"
@@ -19,10 +19,10 @@ if ($TestsOnly) {
     $cmakeArgs += "-DLUMIBAKE_BUILD_BAKER=OFF"
 } else {
     if (-not $env:PROJECTM4_ROOT) {
-        $env:PROJECTM4_ROOT = "C:\Users\heavygee\Documents\lumibake-42-src\projectm-install"
+        $env:PROJECTM4_ROOT = "$env:USERPROFILE\Documents\lumibake-42-src\projectm-install"
     }
     if (-not $env:FREETYPE_ROOT) {
-        $env:FREETYPE_ROOT = "C:\Users\heavygee\Documents\lumibake-win\deps\freetype-install"
+        $env:FREETYPE_ROOT = "$env:USERPROFILE\Documents\lumibake-win\deps\freetype-install"
     }
     $cmakeArgs += "-DPROJECTM4_ROOT=$($env:PROJECTM4_ROOT)"
     $cmakeArgs += "-DFREETYPE_ROOT=$($env:FREETYPE_ROOT)"

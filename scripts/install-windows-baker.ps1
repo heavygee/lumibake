@@ -1,5 +1,5 @@
 # Install lumibake as a LAN baker Windows service.
-# Default port is 8766 so Teemo ScreenCue can keep 8765.
+# Default port is 8766 so another local service can keep 8765.
 param(
     [string]$RepoRoot = "",
     [string]$Bin = "",
@@ -56,14 +56,14 @@ if (-not $PresetDir -and $existing["LUMIBAKE_PRESET_DIR"]) { $PresetDir = $exist
 
 $ffmpeg = $FfmpegDir
 if (-not $ffmpeg) {
-    $guess = "C:\Users\heavygee\Documents\lumibake-win\ffmpeg-7.1.1\ffmpeg-7.1.1-essentials_build\bin"
+    $guess = "$env:USERPROFILE\Documents\lumibake-win\ffmpeg-7.1.1\ffmpeg-7.1.1-essentials_build\bin"
     if (Test-Path (Join-Path $guess "ffmpeg.exe")) { $ffmpeg = $guess }
 }
 if (-not $ffmpeg) { throw "ffmpeg directory is required" }
 if (-not $PresetDir) {
     $presetGuess = @(
-        "C:\Users\heavygee\Documents\lumibake-42-src\presets-classic",
-        "C:\Users\heavygee\Documents\lumibake-42-proof\presets"
+        "$env:USERPROFILE\Documents\lumibake-42-src\presets-classic",
+        "$env:USERPROFILE\Documents\lumibake-42-proof\presets"
     ) | Where-Object { Test-Path $_ } | Select-Object -First 1
     if ($presetGuess) { $PresetDir = $presetGuess }
 }
